@@ -2,8 +2,9 @@
 //
 // The game itself lives in game/: plain static files a desktop browser loads
 // offline (game/index.html plus its ES modules, no library, no network
-// request) — 36 named fish across 8 waters, 12 quests, 4 modes, tension
-// fights, a catch log and a dockside shop. This program is only the courier:
+// request) — 72 named fish across 12 waters, 24 quests, 5 modes, 32 gear,
+// a turning tide that moves the fish between depth bands, tension fights,
+// a catch log, a dockside shop and a six-rival duel ladder. This program is only the courier:
 // it copies game/ and screenshots/ from beside this file into the output
 // directory and writes dossier.json there with the vendored make.fun
 // library, so the judge receives exactly the files this repo ships.
@@ -23,8 +24,8 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 /** Identity of the game this entrypoint hands in; logged on a clean run. */
 export const GAME = {
   title: 'Kancil Cove',
-  version: '1.0.0',
-  tagline: '36 fish, 8 waters, 12 quests, 4 modes',
+  version: '2.0.0',
+  tagline: 'the tide moves the fish: 72 fish, 12 waters, 24 quests, 5 modes, 32 gear',
 };
 
 const here = fileURLToPath(new URL('.', import.meta.url));

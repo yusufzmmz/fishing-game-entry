@@ -1,13 +1,18 @@
-// Kancil Cove — 8 waters, 10 baits, 8 rods, 12 quests, 4 modes, 5 weathers.
+// Kancil Cove v2 — 12 waters, 32 gear (10 rods + 14 baits + 8 charms),
+// 24 quests, 5 modes, 6 weathers, 6 named rival anglers on the duel ladder.
 export const SPOTS = [
-  {name:"Puddle Dock", sub:"where every angler starts", sky:["#8ecae6","#e8f6ff"], water:["#219ebc","#023047"], hill:"#5a9367", sun:0.78},
-  {name:"Bramble River", sub:"trout under blackberry roots", sky:["#a7d8b8","#f2ffe8"], water:["#2a9d8f","#073b3a"], hill:"#386641", sun:0.7},
-  {name:"Coral Shallows", sub:"snappers over bright reef", sky:["#90e0ef","#fff3d6"], water:["#00b4d8","#03045e"], hill:"#d9a05b", sun:0.84},
-  {name:"Lotus Pond", sub:"koi among sleeping lotus", sky:["#ffc8dd","#fff0f6"], water:["#5e8b7e","#1d3557"], hill:"#6a994e", sun:0.66},
-  {name:"Frostfall Lake", sub:"pike under thin ice", sky:["#cdb4db","#eef7ff"], water:["#4895ef","#10002b"], hill:"#e8f1f2", sun:0.58},
-  {name:"Ember Springs", sub:"warm pools, hotter bass", sky:["#ffb4a2","#ffe5d9"], water:["#e76f51","#370617"], hill:"#6d3b47", sun:0.8},
-  {name:"Moonlit Bay", sub:"glow-fish after dark", sky:["#14213d","#3a506b"], water:["#1d3557","#050a1a"], hill:"#22223b", sun:0.82, night:true},
-  {name:"Canopy Falls", sub:"giants beneath the waterfall", sky:["#95d5b2","#f1fa8c"], water:["#40916c","#081c15"], hill:"#1b4332", sun:0.74},
+  {name:"Puddle Dock", sub:"where every angler starts", scene:"dock", sky:["#8ecae6","#e8f6ff"], water:["#219ebc","#023047"], hill:"#5a9367", sun:0.78},
+  {name:"Bramble River", sub:"trout under blackberry roots", scene:"river", sky:["#a7d8b8","#f2ffe8"], water:["#2a9d8f","#073b3a"], hill:"#386641", sun:0.7},
+  {name:"Coral Shallows", sub:"snappers over bright reef", scene:"coral", sky:["#90e0ef","#fff3d6"], water:["#00b4d8","#03045e"], hill:"#d9a05b", sun:0.84},
+  {name:"Lotus Pond", sub:"koi among sleeping lotus", scene:"lotus", sky:["#ffc8dd","#fff0f6"], water:["#5e8b7e","#1d3557"], hill:"#6a994e", sun:0.66},
+  {name:"Frostfall Lake", sub:"pike under thin ice", scene:"frost", sky:["#cdb4db","#eef7ff"], water:["#4895ef","#10002b"], hill:"#e8f1f2", sun:0.58},
+  {name:"Ember Springs", sub:"warm pools, hotter bass", scene:"ember", sky:["#ffb4a2","#ffe5d9"], water:["#e76f51","#370617"], hill:"#6d3b47", sun:0.8},
+  {name:"Moonlit Bay", sub:"glow-fish after dark", scene:"night", sky:["#14213d","#3a506b"], water:["#1d3557","#050a1a"], hill:"#22223b", sun:0.82, night:true},
+  {name:"Canopy Falls", sub:"giants beneath the waterfall", scene:"falls", sky:["#95d5b2","#f1fa8c"], water:["#40916c","#081c15"], hill:"#1b4332", sun:0.74},
+  {name:"Mangrove Maze", sub:"archers in the root maze", scene:"mangrove", sky:["#b7e4c7","#fefae0"], water:["#40916c","#081c15"], hill:"#2d6a4f", sun:0.72},
+  {name:"Shipwreck Reef", sub:"gold still swims the wreck", scene:"wreck", sky:["#48cae4","#caf0f8"], water:["#0077b6","#03045e"], hill:"#8a7a5b", sun:0.86},
+  {name:"Sunken Temple", sub:"guardians of the drowned door", scene:"temple", sky:["#e9c46a","#fefae0"], water:["#2a9d8f","#073b3a"], hill:"#606c38", sun:0.68},
+  {name:"Starfall Crater", sub:"the lake a star dug", scene:"crater", sky:["#3a0ca3","#b8b8ff"], water:["#4361ee","#10002b"], hill:"#3c096c", sun:0.6, night:true},
 ];
 export const BAITS = [
   {name:"Bread Crumb",cost:2,rare:0,bite:1.0,desc:"Reliable. Ducks approve."},
@@ -20,6 +25,10 @@ export const BAITS = [
   {name:"Lotus Petal",cost:16,rare:0.12,bite:0.95,desc:"Koi cannot resist poetry."},
   {name:"Storm Fly",cost:28,rare:0.15,bite:1.2,desc:"Tied during a thunderstorm."},
   {name:"Golden Crumb",cost:45,rare:0.22,bite:1.4,desc:"Legends lean closer."},
+  {name:"Mangrove Cricket",cost:12,rare:0.07,bite:1.3,desc:"Chirps underwater. Somehow."},
+  {name:"Doubloon Jig",cost:34,rare:0.16,bite:1.15,desc:"Wreck fish bite their own gold."},
+  {name:"Temple Incense Bait",cost:40,rare:0.18,bite:1.05,desc:"Smells of old stone and rain."},
+  {name:"Starfall Shard Lure",cost:60,rare:0.26,bite:1.3,desc:"A splinter of the fallen star."},
 ];
 export const RODS = [
   {name:"Twig Rod",cost:0,power:1.0,desc:"A stick. A string. A dream."},
@@ -30,6 +39,19 @@ export const RODS = [
   {name:"Emberwood Rod",cost:720,power:2.55,desc:"Warm grip, cool head."},
   {name:"Moonthread Rod",cost:1100,power:3.0,desc:"Spun from bay moonlight."},
   {name:"Old King Rod",cost:1800,power:3.6,desc:"Built for one fish only."},
+  {name:"Mangrove Root Rod",cost:1500,power:3.3,desc:"Grown, not made. Knows the maze."},
+  {name:"Starfall Rod",cost:2600,power:4.2,desc:"Carved from crater glass."},
+];
+// Charms: one equipped at a time; each bends one rule of the cove.
+export const CHARMS = [
+  {name:"Slack-Tide Bell",cost:300,fx:"slack",desc:"Rings at slack tide: legends bite twice as often."},
+  {name:"Deepwater Weight",cost:220,fx:"deep",desc:"Deep fish bite 60% more at any depth."},
+  {name:"Surface Skimmer",cost:220,fx:"surface",desc:"Surface fish bite 60% more at any depth."},
+  {name:"Calm Hands Charm",cost:350,fx:"calm",desc:"Line tension climbs 25% slower."},
+  {name:"Lucky Hook Charm",cost:400,fx:"rare",desc:"Rare fish lean closer on every cast."},
+  {name:"Quick Bite Charm",cost:260,fx:"bite",desc:"Fish bite 35% sooner."},
+  {name:"Heavy Purse Charm",cost:500,fx:"value",desc:"Every catch is worth 20% more coins."},
+  {name:"Rival's Nightmare",cost:600,fx:"rival",desc:"Rivals score 30% slower in duels."},
 ];
 export const QUESTS = [
   {name:"First Splash",goal:"Catch 3 fish",kind:"catch",need:3,reward:30},
@@ -41,15 +63,28 @@ export const QUESTS = [
   {name:"Perfect Hook",goal:"Land 3 PERFECT hooks",kind:"perfect",need:3,reward:160},
   {name:"Big Haul",goal:"Earn 500 coins from sales",kind:"earn",need:500,reward:180},
   {name:"Night Owl",goal:"Catch 4 fish at Moonlit Bay",kind:"night",need:4,reward:220},
-  {name:"Legend Hunter",goal:"Catch a Legendary fish",kind:"legend",need:1,reward:600},
+  {name:"Slack Reader",goal:"Catch 3 fish at slack tide",kind:"slack",need:3,reward:240},
+  {name:"Deep Reader",goal:"Catch 5 deep-band fish",kind:"deep",need:5,reward:240},
+  {name:"Surface Reader",goal:"Catch 5 surface fish",kind:"surface",need:5,reward:200},
+  {name:"Tide Walker",goal:"Catch fish in all 3 depth bands",kind:"bands",need:3,reward:260},
+  {name:"Half the Cove",goal:"Discover 36 species",kind:"species",need:36,reward:500},
+  {name:"Twelve Waters",goal:"Catch fish at all 12 waters",kind:"spots",need:12,reward:700},
   {name:"Tournament Star",goal:"Score 800 in Tournament",kind:"tourney",need:800,reward:300},
-  {name:"Cove Master",goal:"Discover 30 species",kind:"species",need:30,reward:900},
+  {name:"First Rival",goal:"Win 1 Rival Duel",kind:"rival",need:1,reward:300},
+  {name:"Ladder Climber",goal:"Win 3 Rival Duels",kind:"rival",need:3,reward:650},
+  {name:"Cove Champion",goal:"Beat all 6 rival anglers",kind:"rival",need:6,reward:1200},
+  {name:"Legend Hunter",goal:"Catch a Legendary fish",kind:"legend",need:1,reward:600},
+  {name:"Three Legends",goal:"Catch 3 Legendary fish",kind:"legend",need:3,reward:1500},
+  {name:"Giant Slayer",goal:"Land a fish over 10 kg",kind:"heavy",need:10,reward:800},
+  {name:"Perfect Ten",goal:"Land 10 PERFECT hooks",kind:"perfect",need:10,reward:700},
+  {name:"Cove Master",goal:"Discover 60 species",kind:"species",need:60,reward:2000},
 ];
 export const MODES = [
-  {name:"Day Trip",desc:"Fish 06:00–20:00, then the day is worth what you sell."},
+  {name:"Day Trip",desc:"Fish 06:00-20:00, then the day is worth what you sell."},
   {name:"Tournament",desc:"90 seconds. Every gram is points. Go."},
   {name:"Night Lantern",desc:"Moonlit Bay, glowing fish, double rare chance."},
-  {name:"Quest Board",desc:"Free fishing with the 12 quests pinned up."},
+  {name:"Quest Board",desc:"Free fishing with the 24 quests pinned up."},
+  {name:"Rival Duel",desc:"120 seconds vs a named rival. Outscore them."},
 ];
 export const WEATHERS = [
   {name:"Sunny",bite:1.0,rare:0,icon:"☀"},
@@ -57,4 +92,14 @@ export const WEATHERS = [
   {name:"Rain Shower",bite:1.35,rare:0.04,icon:"☂"},
   {name:"Foggy",bite:0.9,rare:0.08,icon:"☁"},
   {name:"Golden Hour",bite:1.2,rare:0.10,icon:"✦"},
+  {name:"Thunderhead",bite:1.45,rare:0.06,icon:"⚡"},
+];
+// The duel ladder: beat one, face the next. pace = rival points per second.
+export const RIVALS = [
+  {name:"Pippa the Patient",pace:4.2,hat:"#f4a261",taunt:"Slow and steady wins the cove."},
+  {name:"Old Bram",pace:5.6,hat:"#588157",taunt:"I was fishing before this dock."},
+  {name:"Sable Quickcast",pace:7.1,hat:"#7209b7",taunt:"Blink and my bucket is full."},
+  {name:"Captain Yara",pace:8.8,hat:"#023e8a",taunt:"The wreck owes me a marlin."},
+  {name:"The Tide Reader",pace:10.6,hat:"#177e70",taunt:"I cast where the tide is going."},
+  {name:"Grandma Lantern",pace:12.8,hat:"#f72585",taunt:"Legends come when I whistle, dear."},
 ];
