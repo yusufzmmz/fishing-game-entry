@@ -1,10 +1,13 @@
-// Kancil Cove v3 — casting, the tide turning, the seasons turning slower,
-// the shoal read (edge = frenzy, middle = scattered), biting, the tension
-// fight, landing, selling, buying gear, and the rival duel clock.
+// Kancil Cove v4 — casting, three clocks turning (tide every cast, moon
+// every four casts, seasons every eight), the shoal read (edge = frenzy,
+// middle = scattered), the catch chain that pays more until a snap breaks
+// it, biting, the tension fight, landing, selling, gear, duel and hunt.
 import { S, FISH, SPOTS, BAITS, RODS, CHARMS, WEATHERS, RIVALS, rnd, checkQuests, save, charmFx } from "./state.js";
 import { tideAt, isSlack, depthWeight, legendWeight } from "./tide.js";
 import { seasonAt, castAgainstShoal, seasonWeight, isMigrant, MIGRATIONS } from "./seasons.js";
 import { DEPTHS } from "./data-fish.js";
+import { moonAt, isFullMoon, isNewMoon, moonWeight, legendMoonWeight,
+  moonBiteRate, moonValueRate } from "./moon.js";
 import { splash } from "./art.js";
 import { sfx } from "./audio.js";
 
@@ -31,9 +34,33 @@ export function releaseCast() {
 // The tide turns after every cast, so the next decision is a new reading.
 // The season turns every eight casts (six with the Four Seasons Wheel):
 // new coats, new migrants, the shoal moves to a new depth.
+export function turnMoon() {
+  S.moonStep++; S.moonCasts = 0;
+  const m = moonAt(S.moonStep);
+  if (isFullMoon(S.moonStep)) {
+    callout("FULL MOON - LEGENDS BITE AT ANY TIDE!");
+    S.message = "Full moon! The 16 legends rise whatever the tide says. Cast deep!";
+  } else if (isNewMoon(S.moonStep)) {
+    callout("NEW MOON - DARK, RICH WATER");
+    S.message = "New moon: slow bites, but every catch is worth more.";
+  }
+  return m;
+}
+export function breakChain() {
+  if (S.chain >= 3) callout(`CHAIN x${S.chain} BROKEN!`);
+  S.chain = 0;
+}
+// The chain multiplier: each consecutive catch pays +25% more, to double
+// at a chain of five. The Chain Keeper's Knot adds another +10% a link.
+export function chainRate() {
+  const per = charmFx() === "chain" ? 0.35 : 0.25;
+  return 1 + per * Math.min(Math.max(S.chain - 1, 0), 4);
+}
 export function turnTide() {
   S.frenzy = false; S.shoalRead = "open";
   S.tideStep++;
+  S.moonCasts += S.mode === 6 ? 2 : 1; // in Legend Hunt the moon races
+  if (S.moonCasts >= 4) turnMoon();
   const t = tideAt(S.tideStep);
   S.seasonCasts++;
   const span = charmFx() === "wheel" ? 6 : 8;
@@ -64,10 +91,16 @@ export function rollFish() {
     w *= depthWeight(f.depth, S.depth, S.tideStep, charmFx());
     w *= seasonWeight(f, S.season, S.frenzy);
     if (charmFx() === "migrant" && isMigrant(f, S.season)) w *= 2;
-    if (f.rarity === 4) w *= legendWeight(S.tideStep, charmFx())
-      * (S.frenzy ? 1.8 : 1);
+    w *= moonWeight(f, S.moonStep);
+    if (f.rarity === 4) {
+      // Two legend windows: slack tide, or the full moon at any tide.
+      const window = Math.max(legendWeight(S.tideStep, charmFx()),
+        legendMoonWeight(S.moonStep) * (charmFx() === "moon" ? 2 : 1));
+      w *= window * (S.frenzy ? 1.8 : 1);
+    }
     if (S.weather >= 2 && f.name === "Storm Mackerel") w *= 6;
     if (S.mode === 2 && f.pattern === "glow") w *= 3;
+    if (S.weather === 6 && f.pattern === "glow") w *= 2.5; // Moonshower
     return w;
   });
   let sum = weights.reduce((a, b) => a + b, 0), r = rnd() * sum;
@@ -78,7 +111,7 @@ function scheduleBite() {
   const bait = BAITS[S.bait], wth = WEATHERS[S.weather];
   const charm = charmFx() === "bite" ? 1.35 : 1;
   const shoalFx = S.frenzy ? 1.9 : S.shoalRead === "scattered" ? 0.55 : 1;
-  S.waitT = (2.2 + rnd() * 4.5) / (bait.bite * wth.bite * charm * shoalFx);
+  S.waitT = (2.2 + rnd() * 4.5) / (bait.bite * wth.bite * charm * shoalFx * moonBiteRate(S.moonStep));
   S.nibbles = 0;
 }
 // The splash is the read: where the bobber lands against the shoal decides
@@ -133,7 +166,7 @@ export function updateFishing(dt) {
   }
   if (S.phase === "bite") {
     S.biteT -= dt;
-    if (S.biteT <= 0) { S.phase = "aim"; S.message = "It slipped away… cast again!"; callout("TOO SLOW!"); turnTide(); }
+    if (S.biteT <= 0) { S.phase = "aim"; S.message = "It slipped away… cast again!"; callout("TOO SLOW!"); breakChain(); turnTide(); }
   }
   if (S.phase === "fight") updateFight(dt);
 }
@@ -153,7 +186,7 @@ export function hook() {
     splash(S.particles, S.bobber.x, WATER_Y + 4, 26);
   } else if (S.phase === "waiting") {
     S.phase = "aim"; S.message = "Too early — you yanked the bait away. Cast again!";
-    callout("TOO EARLY!"); turnTide();
+    callout("TOO EARLY!"); breakChain(); turnTide();
   }
 }
 let reelHeld = false, lean = 0;
@@ -192,12 +225,12 @@ function updateFight(dt) {
   if (F.tension >= 1.12) {
     S.phase = "aim"; S.fight = null; callout("LINE SNAPPED!");
     S.message = "The line snapped! Ease off when tension hits red — or buy a stronger rod.";
-    sfx.snap(); turnTide(); return;
+    sfx.snap(); breakChain(); turnTide(); return;
   }
   if (F.dist > 760) {
     S.phase = "aim"; S.fight = null; callout("IT ESCAPED!");
     S.message = "It ran to deep water and shook the hook. Reel in the green zone!";
-    turnTide(); return;
+    breakChain(); turnTide(); return;
   }
   if (F.dist <= 26 || F.stamina <= 0) landFish();
 }
@@ -206,14 +239,18 @@ function landFish() {
   const purse = charmFx() === "value" ? 1.2 : 1;
   const frenzyFx = S.frenzy ? (charmFx() === "frenzy" ? 1.95 : 1.3) : 1;
   const migrant = isMigrant(f, S.season);
+  S.chain++;
+  if (S.chain > S.stats.chainBest) S.stats.chainBest = S.chain;
+  const darkFx = isNewMoon(S.moonStep) && charmFx() === "dark" ? 1.4 : 1;
   const value = Math.max(2, Math.round(f.price * (F.kg / f.kg)
-    * (F.perfect ? 1.25 : 1) * purse * frenzyFx * (migrant ? 1.15 : 1)));
+    * (F.perfect ? 1.25 : 1) * purse * frenzyFx * (migrant ? 1.15 : 1)
+    * chainRate() * moonValueRate(S.moonStep) * darkFx));
   const entry = { name: f.name, kg: F.kg, value, rarity: f.rarity,
     spot: SPOTS[S.spot].name, perfect: F.perfect, depth: f.depth,
     frenzy: S.frenzy, season: S.season };
   S.log.unshift(entry); S.caught = { ...entry, fish: f };
   S.journal[f.id] = (S.journal[f.id] || 0) + 1;
-  // The seasonal coat journals as its own form: 96 species x 4 seasons.
+  // The seasonal coat journals as its own form: 128 species x 4 seasons.
   S.forms[`${f.id}:${S.season}`] = (S.forms[`${f.id}:${S.season}`] || 0)
     + (charmFx() === "coat" ? 2 : 1);
   S.stats.catch++; S.stats.spots[S.spot] = true; S.stats.bands[f.depth] = true;
@@ -236,9 +273,21 @@ function landFish() {
   if (f.depth === 2) S.stats.deep++;
   if (f.depth === 0) S.stats.surface++;
   if (F.kg > S.stats.heavy) S.stats.heavy = F.kg;
+  if (isFullMoon(S.moonStep)) { S.stats.moon++; if (f.rarity === 4) S.stats.moonLegend++; }
+  if (isNewMoon(S.moonStep)) S.stats.dark++;
   if (S.mode === 1 || S.mode === 4) S.score += Math.round(F.kg * 100) + f.rarity * 60;
+  if (S.mode === 6) {
+    // Legend Hunt: only legends really count, epics help, the rest is bait.
+    const pts = f.rarity === 4
+      ? Math.round((1000 + F.kg * 50) * (charmFx() === "hunt" ? 2 : 1))
+      : f.rarity === 3 ? 300 : 10;
+    S.huntScore += pts; S.score = S.huntScore;
+    if (f.rarity === 4) S.huntLegends++;
+    if (S.huntScore > S.stats.huntBest) S.stats.huntBest = S.huntScore;
+  }
   S.phase = "caught"; S.fight = null; S.tab = "log";
   callout(f.rarity === 4 ? `LEGENDARY! +${value} coins`
+    : S.chain >= 3 ? `CHAIN x${S.chain}! +${value} coins`
     : S.frenzy ? `FRENZY CATCH! +${value} coins` : `CAUGHT! +${value} coins of fish`);
   S.message = `${f.name} — ${F.kg} kg, ${seasonAt(S.season).short} coat`
     + `${migrant ? " (migrant in season!)" : ""}. Log #${S.stats.catch}. SPACE to cast.`;

@@ -2,11 +2,13 @@
 //
 // The game itself lives in game/: plain static files a desktop browser loads
 // offline (game/index.html plus its ES modules, no library, no network
-// request) — 96 named fish in 384 seasonal coats across 12 waters x 4
-// seasons, 36 quests, 6 modes, 48 gear, 12 legends: every cast turns the
-// tide, every eight casts turn the season, and the migrating shoal's edge
-// is where predators strike in a frenzy. Tension fights, a catch log, a
-// dockside shop and an eight-rival duel ladder. This program is the courier:
+// request) — 128 named fish in 512 seasonal coats across 16 waters x 4
+// seasons x 8 moon phases, 48 quests, 7 modes, 60 gear, 16 legends: every
+// cast turns the tide, every four casts turn the moon, every eight turn
+// the season, the migrating shoal's edge is where predators strike in a
+// frenzy, consecutive catches build a paying chain, and at full moon the
+// legends bite at any tide. Tension fights, a catch log, a dockside shop,
+// a ten-rival duel ladder and a Legend Hunt under a racing moon. This program is the courier:
 // it copies game/ and screenshots/ from beside this file into the output
 // directory and writes dossier.json there with the vendored make.fun
 // library, so the judge receives exactly the files this repo ships.
@@ -26,8 +28,8 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 /** Identity of the game this entrypoint hands in; logged on a clean run. */
 export const GAME = {
   title: 'Kancil Cove',
-  version: '3.0.0',
-  tagline: 'the seasons move the shoals: 96 fish, 384 seasonal coats, 12 waters, 36 quests, 6 modes, 48 gear, 12 legends',
+  version: '4.0.0',
+  tagline: 'the moon pulls the legends: 128 fish, 512 seasonal coats, 16 waters, 48 quests, 7 modes, 60 gear, 16 legends',
 };
 
 const here = fileURLToPath(new URL('.', import.meta.url));

@@ -1,6 +1,6 @@
 // Kancil Cove v3 — THE SEASONS MOVE THE SHOALS, the living layer over the tide.
 // The tide turns every cast; the season turns every eight casts. Each season
-// repaints the cove, re-coats every fish (96 species x 4 seasonal coats = 384
+// repaints the cove, re-coats every fish (128 species x 4 seasonal coats = 512
 // forms to journal), calls its migrant species home, and drives one great
 // shoal of baitfish across the water with a predator circling it. The read
 // that wins: cast the EDGE of the shoal, never its middle. Land on the edge
@@ -28,6 +28,8 @@ export const MIGRATIONS = [
   "Petalstorm Drift", "Aurora Descent", "Ashfall Rising",
   "Lantern Tide Run", "Waterfall Leap", "Monsoon Root Run",
   "Captain's Wake Run", "Bell-Tower Procession", "Cometfall Descent",
+  "Moonfall Descent", "Tideclock Procession", "Aurora Salmon Run",
+  "Caldera Warming Run",
 ];
 export function seasonAt(i) { return SEASONS[((i % 4) + 4) % 4]; }
 // Every species keeps one home season; in that season it runs as a migrant:

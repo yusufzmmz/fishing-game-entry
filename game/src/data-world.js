@@ -1,5 +1,6 @@
-// Kancil Cove v3 — 12 waters x 4 seasons, 48 gear (14 rods + 20 baits +
-// 14 charms), 36 quests, 6 modes, 6 weathers, 8 named rival anglers.
+// Kancil Cove v4 — 16 waters x 4 seasons x 8 moon phases, 60 gear (18 rods
+// + 24 baits + 18 charms), 48 quests, 7 modes, 8 weathers, 10 named rival
+// anglers. The full moon calls the 16 legends up at any tide.
 export const SPOTS = [
   {name:"Puddle Dock", sub:"where every angler starts", scene:"dock", sky:["#8ecae6","#e8f6ff"], water:["#219ebc","#023047"], hill:"#5a9367", sun:0.78},
   {name:"Bramble River", sub:"trout under blackberry roots", scene:"river", sky:["#a7d8b8","#f2ffe8"], water:["#2a9d8f","#073b3a"], hill:"#386641", sun:0.7},
@@ -13,12 +14,16 @@ export const SPOTS = [
   {name:"Shipwreck Reef", sub:"gold still swims the wreck", scene:"wreck", sky:["#48cae4","#caf0f8"], water:["#0077b6","#03045e"], hill:"#8a7a5b", sun:0.86},
   {name:"Sunken Temple", sub:"guardians of the drowned door", scene:"temple", sky:["#e9c46a","#fefae0"], water:["#2a9d8f","#073b3a"], hill:"#606c38", sun:0.68},
   {name:"Starfall Crater", sub:"the lake a star dug", scene:"crater", sky:["#3a0ca3","#b8b8ff"], water:["#4361ee","#10002b"], hill:"#3c096c", sun:0.6, night:true},
+  {name:"Moonfall Lagoon", sub:"where the moon comes to drink", scene:"night", sky:["#1b263b","#778da9"], water:["#415a77","#0d1b2a"], hill:"#1d3557", sun:0.8, night:true},
+  {name:"Tideclock Harbor", sub:"the clock the tide obeys", scene:"dock", sky:["#f4a261","#ffe8d6"], water:["#2a9d8f","#073b3a"], hill:"#6a994e", sun:0.72},
+  {name:"Aurora Fjord", sub:"green fire over black water", scene:"frost", sky:["#0b3d2e","#80ffdb"], water:["#14532d","#02120a"], hill:"#d8f3dc", sun:0.64, night:true},
+  {name:"Caldera Mirror", sub:"a warm lake in a sleeping volcano", scene:"ember", sky:["#e76f51","#ffd6a5"], water:["#bc4749","#370617"], hill:"#6d3b47", sun:0.82},
 ];
 export const BAITS = [
   {name:"Bread Crumb",cost:2,rare:0,bite:1.0,desc:"Reliable. Ducks approve."},
   {name:"Worm Wiggle",cost:4,rare:0.02,bite:1.25,desc:"Still wiggling. Fish notice."},
   {name:"Corn Kernel",cost:5,rare:0.03,bite:1.15,desc:"Sweet yellow temptation."},
-  {name:"Shrimp Pop",cost:9,rare:0.06,bite:1.3,desc:"Smells like the whole harbour."},
+  {name:"Shrimp Pop",cost:9,rare:0.06,bite:1.3,desc:"Smells like the whole harbor."},
   {name:"Firefly Jar",cost:14,rare:0.10,bite:1.1,desc:"Glows. Night fish swarm it."},
   {name:"Cheese Cube",cost:8,rare:0.04,bite:1.05,desc:"Bold. Some fish judge you."},
   {name:"Silver Spoon Lure",cost:22,rare:0.09,bite:1.35,desc:"Flash, spin, strike."},
@@ -35,6 +40,10 @@ export const BAITS = [
   {name:"Frost Midge",cost:20,rare:0.14,bite:1.05,desc:"Hatches through thin ice."},
   {name:"Shoal Mimic",cost:38,rare:0.19,bite:1.45,desc:"Looks like the bait ball. Predators agree."},
   {name:"Grandmother's Secret",cost:80,rare:0.32,bite:1.25,desc:"She never wrote it down. Neither will you."},
+  {name:"Moonmilk Bait",cost:42,rare:0.20,bite:1.15,desc:"Glow-fish rise for it at full moon."},
+  {name:"Harbor Clockworm",cost:30,rare:0.14,bite:1.3,desc:"Ticks. Fish keep the appointment."},
+  {name:"Aurora Ribbon Fly",cost:52,rare:0.24,bite:1.2,desc:"Tied from green sky-fire."},
+  {name:"Caldera Ember Bait",cost:58,rare:0.27,bite:1.35,desc:"Still warm from the mirror lake."},
 ];
 export const RODS = [
   {name:"Twig Rod",cost:0,power:1.0,desc:"A stick. A string. A dream."},
@@ -51,6 +60,10 @@ export const RODS = [
   {name:"Amberglass Rod",cost:2100,power:3.9,desc:"Warm light, cold patience."},
   {name:"Frostline Rod",cost:2400,power:4.0,desc:"Sings one note under the ice."},
   {name:"Shoalcaller Rod",cost:3400,power:4.8,desc:"The bait ball turns when you cast."},
+  {name:"Moonpull Rod",cost:4200,power:5.4,desc:"Bends toward the full moon."},
+  {name:"Tideclock Rod",cost:5000,power:5.9,desc:"Every cast lands on the hour."},
+  {name:"Aurora Rod",cost:6000,power:6.5,desc:"Green fire runs down the blank."},
+  {name:"Caldera Heart Rod",cost:7500,power:7.2,desc:"Warm grip, legend-strong spine."},
 ];
 // Charms: one equipped at a time; each bends one rule of the cove.
 export const CHARMS = [
@@ -68,6 +81,10 @@ export const CHARMS = [
   {name:"Coat Keeper's Lens",cost:380,fx:"coat",desc:"Every seasonal coat journals double."},
   {name:"Predator's Respect",cost:700,fx:"predator",desc:"Frenzy fights surge half as hard."},
   {name:"Four Seasons Wheel",cost:900,fx:"wheel",desc:"Seasons turn every 6 casts, not 8."},
+  {name:"Full-Moon Lens",cost:800,fx:"moon",desc:"Full-moon legends bite twice as boldly."},
+  {name:"Chain Keeper's Knot",cost:550,fx:"chain",desc:"Your catch chain pays +10% more per link."},
+  {name:"Dark-Water Lantern",cost:480,fx:"dark",desc:"New-moon catches are worth 40% more."},
+  {name:"Legend Hunter's Mark",cost:950,fx:"hunt",desc:"Legend Hunt legends score double."},
 ];
 export const QUESTS = [
   {name:"First Splash",goal:"Catch 3 fish",kind:"catch",need:3,reward:30},
@@ -88,7 +105,7 @@ export const QUESTS = [
   {name:"Tournament Star",goal:"Score 800 in Tournament",kind:"tourney",need:800,reward:300},
   {name:"First Rival",goal:"Win 1 Rival Duel",kind:"rival",need:1,reward:300},
   {name:"Ladder Climber",goal:"Win 3 Rival Duels",kind:"rival",need:3,reward:650},
-  {name:"Cove Champion",goal:"Beat all 8 rival anglers",kind:"rival",need:8,reward:1600},
+  {name:"Cove Champion",goal:"Beat all 10 rival anglers",kind:"rival",need:10,reward:2200},
   {name:"Legend Hunter",goal:"Catch a Legendary fish",kind:"legend",need:1,reward:600},
   {name:"Three Legends",goal:"Catch 3 Legendary fish",kind:"legend",need:3,reward:1500},
   {name:"Giant Slayer",goal:"Land a fish over 10 kg",kind:"heavy",need:10,reward:800},
@@ -104,16 +121,29 @@ export const QUESTS = [
   {name:"Migration Follower",goal:"Catch 8 migrants in season",kind:"migrants",need:8,reward:520},
   {name:"Great Migration",goal:"Catch 24 migrants in season",kind:"migrants",need:24,reward:1400},
   {name:"Expedition Ace",goal:"Score 1500 in Season Expedition",kind:"expedition",need:1500,reward:700},
-  {name:"Twelve Legends",goal:"Catch 6 different Legends",kind:"legends",need:6,reward:1800},
+  {name:"Twelve Legends",goal:"Catch 12 different Legends",kind:"legends",need:12,reward:2600},
   {name:"Shoal Scatterer",goal:"Scatter the shoal 5 times",kind:"scattered",need:5,reward:300},
+  {name:"Sixteen Waters",goal:"Catch fish at all 16 waters",kind:"spots",need:16,reward:1200},
+  {name:"Moon Reader",goal:"Catch 5 fish at full moon",kind:"moon",need:5,reward:600},
+  {name:"Full-Moon Legend",goal:"Catch a Legend at full moon",kind:"moonlegend",need:1,reward:1500},
+  {name:"Dark-Water Fisher",goal:"Catch 5 fish at new moon",kind:"dark",need:5,reward:600},
+  {name:"Chain of Five",goal:"Reach a catch chain of 5",kind:"chain",need:5,reward:500},
+  {name:"Chain of Ten",goal:"Reach a catch chain of 10",kind:"chain",need:10,reward:1400},
+  {name:"Hunt Master",goal:"Score 3000 in Legend Hunt",kind:"hunt",need:3000,reward:900},
+  {name:"Hunter of Sixteen",goal:"Score 6000 in Legend Hunt",kind:"hunt",need:6000,reward:2000},
+  {name:"Every Legend",goal:"Catch all 16 different Legends",kind:"legends",need:16,reward:5000},
+  {name:"Cove Complete",goal:"Discover all 128 species",kind:"species",need:128,reward:6000},
+  {name:"Every Coat",goal:"Journal 384 seasonal coats",kind:"forms",need:384,reward:4500},
+  {name:"Moonlit Wardrobe",goal:"Journal all 512 seasonal coats",kind:"forms",need:512,reward:8000},
 ];
 export const MODES = [
-  {name:"Day Trip",desc:"Fish 06:00-20:00, then the day is worth what you sell."},
+  {name:"Day Trip",desc:"Fish 06:00-20:00, then sell the day."},
   {name:"Tournament",desc:"90 seconds. Every gram is points. Go."},
-  {name:"Night Lantern",desc:"Moonlit Bay, glowing fish, double rare chance."},
-  {name:"Quest Board",desc:"Free fishing with the 36 quests pinned up."},
+  {name:"Night Lantern",desc:"Moonlit Bay, glowing fish, double rares."},
+  {name:"Quest Board",desc:"Free fishing with the 48 quests pinned up."},
   {name:"Rival Duel",desc:"120 seconds vs a named rival. Outscore them."},
-  {name:"Season Expedition",desc:"180s chasing the migration: fish the marked water as seasons turn."},
+  {name:"Season Expedition",desc:"180s chasing the migration to marked waters."},
+  {name:"Legend Hunt",desc:"150s, racing moon: legends 1000+, rest barely counts."},
 ];
 export const WEATHERS = [
   {name:"Sunny",bite:1.0,rare:0,icon:"☀"},
@@ -122,6 +152,8 @@ export const WEATHERS = [
   {name:"Foggy",bite:0.9,rare:0.08,icon:"☁"},
   {name:"Golden Hour",bite:1.2,rare:0.10,icon:"✦"},
   {name:"Thunderhead",bite:1.45,rare:0.06,icon:"⚡"},
+  {name:"Moonshower",bite:1.25,rare:0.12,icon:"☾"},
+  {name:"Heat Haze",bite:0.95,rare:0.05,icon:"♨"},
 ];
 // The duel ladder: beat one, face the next. pace = rival points per second.
 export const RIVALS = [
@@ -133,4 +165,6 @@ export const RIVALS = [
   {name:"Grandma Lantern",pace:12.8,hat:"#f72585",taunt:"Legends come when I whistle, dear."},
   {name:"The Shoal Reader",pace:14.6,hat:"#e76f51",taunt:"I cast the edge. You cast the middle."},
   {name:"Mother of Seasons",pace:16.8,hat:"#7209b7",taunt:"Four seasons, child. I fish all of them at once."},
+  {name:"The Moon Reader",pace:18.6,hat:"#4361ee",taunt:"I cast when the moon says cast."},
+  {name:"Queen of Sixteen Waters",pace:20.8,hat:"#ffd166",taunt:"Sixteen waters. Sixteen legends. One queen."},
 ];

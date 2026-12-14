@@ -1,4 +1,4 @@
-// Kancil Cove v3 — all art drawn in code: ten fish body shapes so a ray, an
+// Kancil Cove v4 — all art drawn in code: ten fish body shapes so a ray, an
 // eel, a koi and a puffer never read as the same fish, four seasonal coats
 // over every species, the migrating shoal with its circling predator, the
 // angler, the rival anglers, the dock, and a landmark per water.
@@ -170,7 +170,7 @@ export function drawDock(c, x, y, w) {
   c.fillStyle = "#ffd166"; rr(c, x + w - 34, y - 118, 24, 28, 6); c.fill();
   c.strokeStyle = "#3a2a1c"; c.lineWidth = 3; rr(c, x + w - 34, y - 118, 24, 28, 6); c.stroke();
 }
-// One landmark per water, drawn behind the action so the 12 waters never
+// One landmark per water, drawn behind the action so the 16 waters never
 // read as the same pond with a new palette.
 export function drawLandmark(c, scene, W, WATER_Y, t) {
   c.save();

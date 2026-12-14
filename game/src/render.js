@@ -1,13 +1,15 @@
-// Kancil Cove v3 — rendering: the 12 waters in their 4 seasons, the tide
-// dial, the migrating shoal and its predator, depth bands, the tension
-// fight, the rival on the far dock, HUD, and the five side panels.
+// Kancil Cove v4 — rendering: the 16 waters in their 4 seasons under 8
+// moon phases, the tide dial, the migrating shoal and its predator, depth
+// bands, the tension fight, the catch-chain counter, the rival on the far
+// dock, HUD, and the five side panels (log, shop, journal, quests, waters).
 import { S, FISH, SPOTS, BAITS, RODS, CHARMS, QUESTS, MODES, WEATHERS, RIVALS,
   questProgress, logWorth } from "./state.js";
 import { RARITY, RARITY_COLOR, DEPTHS } from "./data-fish.js";
 import { tideAt, isSlack } from "./tide.js";
 import { seasonAt, shoalAt, MIGRATIONS } from "./seasons.js";
 import { rr, text, drawFish, drawAngler, drawDock, drawLandmark, drawShoal } from "./art.js";
-import { WATER_Y, DOCK_X, DOCK_Y, rodTip } from "./mechanics.js";
+import { WATER_Y, DOCK_X, DOCK_Y, rodTip, chainRate } from "./mechanics.js";
+import { moonAt, isFullMoon, castsToFullMoon } from "./moon.js";
 
 export const W = 1280, H = 720, PANEL_X = 884;
 const BAND_Y = [WATER_Y + 52, WATER_Y + 140, WATER_Y + 222];
@@ -28,6 +30,7 @@ export function draw(c) {
   c.beginPath(); c.arc(sx, sy, 90, 0, 7); c.fill();
   c.fillStyle = spot.night || S.mode === 2 ? "#f4f6ff" : "#ffd93b";
   c.beginPath(); c.arc(sx, sy, spot.night || S.mode === 2 ? 26 : 34, 0, 7); c.fill();
+  drawMoon(c, 78, 248);
   if (spot.night || S.mode === 2) {
     c.fillStyle = "rgba(255,255,255,0.85)";
     for (let i = 0; i < 70; i++) c.fillRect((i * 137) % PANEL_X, (i * 89) % 300, 2, 2);
@@ -179,11 +182,11 @@ export function draw(c) {
     c.beginPath(); c.ellipse(tx, WATER_Y + 12, 44, 11, 0, 0, 7); c.stroke(); c.setLineDash([]);
     text(c, "cast zone", tx, WATER_Y + 36, 14, "#eaf7ff", "center");
     if (S.phase === "charging") {
-      c.fillStyle = "rgba(6,30,44,0.82)"; rr(c, DOCK_X + 40, 196, 300, 34, 10); c.fill();
+      c.fillStyle = "rgba(6,30,44,0.82)"; rr(c, DOCK_X + 40, 214, 300, 34, 10); c.fill();
       const grad = c.createLinearGradient(DOCK_X + 48, 0, DOCK_X + 332, 0);
       grad.addColorStop(0, "#57cc99"); grad.addColorStop(0.72, "#ffd166"); grad.addColorStop(1, "#ef476f");
-      c.fillStyle = grad; rr(c, DOCK_X + 48, 204, 284 * S.power, 18, 8); c.fill();
-      text(c, "CAST POWER — release!", DOCK_X + 190, 186, 17, "#ffffff", "center", 800);
+      c.fillStyle = grad; rr(c, DOCK_X + 48, 222, 284 * S.power, 18, 8); c.fill();
+      text(c, "CAST POWER — release!", DOCK_X + 190, 204, 17, "#ffffff", "center", 800);
     }
   }
   if (["flying", "waiting", "bite"].includes(S.phase)) {
@@ -217,6 +220,36 @@ export function draw(c) {
     text(c, "★ " + S.banner, PANEL_X / 2, 661, 18, "#d8f3dc", "center", 800);
   }
 }
+// The moon in the sky, shaded to its phase: the third clock, readable at
+// a glance. Full moon glows gold - legends bite at any tide tonight.
+function drawMoon(c, x, y) {
+  const phase = ((S.moonStep % 8) + 8) % 8;
+  const full = isFullMoon(S.moonStep);
+  if (full) {
+    const g = c.createRadialGradient(x, y, 6, x, y, 86);
+    g.addColorStop(0, "rgba(255,230,150,0.75)");
+    g.addColorStop(1, "rgba(255,230,150,0)");
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, 86, 0, 7); c.fill();
+  }
+  c.fillStyle = full ? "#ffe9a8" : "#e8eef4";
+  c.beginPath(); c.arc(x, y, 30, 0, 7); c.fill();
+  c.fillStyle = "rgba(160,170,185,0.5)";
+  [[-10, -6, 6], [8, 4, 8], [-2, 12, 5], [13, -11, 4]].forEach(([dx, dy, r]) => {
+    c.beginPath(); c.arc(x + dx, y + dy, r, 0, 7); c.fill();
+  });
+  const shadowX = x + [0, -22, -34, -50, 72, 50, 34, 22][phase];
+  c.save(); c.beginPath(); c.arc(x, y, 30, 0, 7); c.clip();
+  c.fillStyle = "rgba(10,25,45,0.82)";
+  c.beginPath(); c.arc(shadowX, y, 30, 0, 7); c.fill(); c.restore();
+  c.strokeStyle = full ? "#ffd166" : "rgba(255,255,255,0.65)";
+  c.lineWidth = 2.4; c.beginPath(); c.arc(x, y, 30, 0, 7); c.stroke();
+  const label = full ? "FULL MOON!" : moonAt(S.moonStep).name;
+  c.font = "900 13px system-ui";
+  const w = c.measureText(label).width + 22;
+  c.fillStyle = full ? "#ffd166" : "rgba(6,30,44,0.85)";
+  rr(c, x - w / 2, y + 38, w, 24, 8); c.fill();
+  text(c, label, x, y + 50, 13, full ? "#17324a" : "#eaf7ff", "center", 900);
+}
 function lineTarget() {
   if (["flying", "waiting", "bite"].includes(S.phase)) return S.bobber;
   if (S.phase === "fight") return { x: S.fight.x - 78, y: S.fight.y - 4 };
@@ -234,7 +267,7 @@ function drawRival(c) {
   c.beginPath(); c.moveTo(hand.handX + 96, hand.handY - 104);
   c.quadraticCurveTo(hand.handX + 120, WATER_Y - 60, hand.handX + 104, WATER_Y + 10); c.stroke();
   // duel scoreboard: you vs the named rival, clock in the middle
-  const x = 252, y = 158, w = 380;
+  const x = 252, y = 204, w = 380;
   c.fillStyle = "rgba(6,30,44,0.9)"; rr(c, x, y, w, 62, 13); c.fill();
   c.strokeStyle = "#ffd166"; c.lineWidth = 2.5; rr(c, x, y, w, 62, 13); c.stroke();
   text(c, `YOU ${S.score}`, x + 18, y + 22, 20, "#a7f3d0", "left", 900);
@@ -254,7 +287,7 @@ function drawFight(c) {
   c.font = "900 20px system-ui"; const fw = c.measureText(fl).width + 28;
   c.fillStyle = "rgba(6,30,44,0.85)"; rr(c, F.x - fw / 2, F.y + 42, fw, 34, 10); c.fill();
   text(c, fl, F.x, F.y + 60, 20, "#ffffff", "center", 900);
-  const x = 262, y = 218, w = 360;
+  const x = 262, y = 234, w = 360;
   c.fillStyle = "rgba(6,30,44,0.88)"; rr(c, x - 14, y - 42, w + 28, 96, 14); c.fill();
   text(c, "LINE TENSION — hold SPACE, stay in the GREEN", x + w / 2, y - 22, 16, "#ffffff", "center", 800);
   c.fillStyle = "#3a506b"; rr(c, x, y, w, 22, 10); c.fill();
@@ -283,10 +316,10 @@ function drawCaught(c) {
   c.strokeStyle = RARITY_COLOR[e.rarity]; c.lineWidth = 5; rr(c, x, y, w, h, 18); c.stroke();
   text(c, e.rarity === 4 ? "LEGENDARY CATCH!" : e.perfect ? "PERFECT CATCH!" : "CAUGHT!",
     x + w / 2, y + 34, 31, "#7a2d00", "center", 900);
-  drawFish(c, e.fish, x + 112, y + 112, 1.45, 1, 1, seasonAt(S.season).coat);
-  text(c, e.name, x + 196, y + 78, e.name.length > 18 ? 23 : 28, "#17324a", "left", 900);
-  text(c, `${RARITY[e.rarity]} · ${e.kg} kg · worth ${e.value} coins`, x + 196, y + 110, 17.5, "#49657c");
-  text(c, `Catch #${S.stats.catch} counted in the log →`, x + 196, y + 138, 16.5, "#177e70", "left", 800);
+  drawFish(c, e.fish, x + 104, y + 112, 1.12, 1, 1, seasonAt(S.season).coat);
+  text(c, e.name, x + 212, y + 78, e.name.length > 18 ? 23 : 28, "#17324a", "left", 900);
+  text(c, `${RARITY[e.rarity]} · ${e.kg} kg · worth ${e.value} coins`, x + 212, y + 110, 17.5, "#49657c");
+  text(c, `Catch #${S.stats.catch} counted in the log →${S.chain >= 2 ? ` 🔥 x${S.chain}` : ""}`, x + 212, y + 138, 16.5, "#177e70", "left", 800);
   text(c, e.fish.flavor, x + w / 2, y + 182, 15.5, "#6b7f8f", "center", 600);
 }
 function drawHud(c) {
@@ -296,13 +329,14 @@ function drawHud(c) {
   const time = S.mode === 1 ? `⏱ ${Math.ceil(S.tourney)}s`
     : S.mode === 4 ? `⏱ ${Math.ceil(S.rivalTime)}s`
     : S.mode === 5 ? `⏱ ${Math.ceil(S.expeditionTime)}s · 🎯 ${SPOTS[S.targetSpot].name.split(" ")[0]}`
+    : S.mode === 6 ? `⏱ ${Math.ceil(S.huntTime)}s · ${S.huntLegends} legends`
     : `Day ${S.day} · ${clockStr()}`;
   text(c, `${MODES[S.mode].name} · ${spot.name} · ${time}`,
     238, 32, 16, "#eaf7ff", "left", 700);
-  text(c, `🎣 ${RODS[S.rod].name}   🪱 ${BAITS[S.bait].name} ×${S.baitStock[S.bait]}   ${wth.icon} ${wth.name}`,
-    238, 55, 15, "#bfe3f5", "left", 600);
+  text(c, `🎣 ${RODS[S.rod].name}  🪱 ${BAITS[S.bait].name} ×${S.baitStock[S.bait]}  ${wth.icon} ${wth.name}`,
+    238, 55, 13.5, "#bfe3f5", "left", 600);
   text(c, `🪙 ${S.coins}`, PANEL_X - 30, 32, 21, "#ffd166", "right", 900);
-  text(c, `🐟 ${S.stats.catch} caught · worth ${logWorth()}${S.mode === 1 || S.mode === 4 ? ` · score ${S.score}` : S.mode === 5 ? ` · ${S.expeditionScore} pts` : ""}`,
+  text(c, `🐟 ${S.stats.catch} · worth ${logWorth()}${S.mode === 1 || S.mode === 4 ? ` · score ${S.score}` : S.mode === 5 ? ` · ${S.expeditionScore} pts` : S.mode === 6 ? ` · HUNT ${S.huntScore} pts` : ""}`,
     PANEL_X - 30, 56, 15, "#eaf7ff", "right", 700);
   // tide + season dials and the scale strip: mechanics and scale on screen
   const tide = tideAt(S.tideStep), season = seasonAt(S.season);
@@ -316,8 +350,30 @@ function drawHud(c) {
   }
   c.fillStyle = "rgba(6,30,44,0.88)"; rr(c, 474, 74, PANEL_X - 488, 36, 12); c.fill();
   c.strokeStyle = season.coat; rr(c, 474, 74, PANEL_X - 488, 36, 12); c.stroke();
-  text(c, `${season.icon} ${season.name} · 96 FISH · 384 COATS · 36 QUESTS · 48 GEAR`,
+  text(c, `${season.icon} ${season.name} · 128 FISH · 512 COATS · 48 QUESTS · 60 GEAR`,
     474 + (PANEL_X - 488) / 2, 92, 12.5, "#eaf7ff", "center", 800);
+  // moon + chain pills: the two v4 systems, always on screen
+  const moon = moonAt(S.moonStep), full = isFullMoon(S.moonStep);
+  c.fillStyle = full ? "rgba(122,74,0,0.94)" : "rgba(6,30,44,0.88)";
+  rr(c, 14, 158, 452, 34, 12); c.fill();
+  c.strokeStyle = full ? "#ffd166" : "#a2d2ff"; c.lineWidth = 2;
+  rr(c, 14, 158, 452, 34, 12); c.stroke();
+  const toFull = castsToFullMoon(S.moonStep);
+  text(c, full ? `${moon.icon} FULL MOON - LEGENDS BITE AT ANY TIDE!`
+      : `${moon.icon} ${moon.name} - full moon in ${toFull * 4} casts`,
+    28, 175, 15.5, full ? "#ffe9a8" : "#cfe8ff", "left", 900);
+  for (let i = 0; i < 8; i++) {
+    c.fillStyle = i === ((S.moonStep % 8) + 8) % 8 ? "#ffd166" : "rgba(255,255,255,0.35)";
+    c.beginPath(); c.arc(378 + i * 11, 175, 3.8, 0, 7); c.fill();
+  }
+  c.fillStyle = S.chain >= 3 ? "rgba(122,45,0,0.94)" : "rgba(6,30,44,0.88)";
+  rr(c, 474, 158, PANEL_X - 488, 34, 12); c.fill();
+  c.strokeStyle = S.chain >= 3 ? "#ffb703" : "rgba(255,255,255,0.4)";
+  rr(c, 474, 158, PANEL_X - 488, 34, 12); c.stroke();
+  text(c, S.chain >= 2
+      ? `🔥 CHAIN x${S.chain} - catches worth +${Math.round((chainRate() - 1) * 100)}%`
+      : "🔥 CHAIN - land catches back-to-back for +25% each",
+    474 + (PANEL_X - 488) / 2, 175, 13, S.chain >= 3 ? "#ffe9a8" : "#eaf7ff", "center", 800);
   if (S.message && S.screen !== "menu") {
     c.fillStyle = "rgba(6,30,44,0.82)"; rr(c, 54, 690, PANEL_X - 108, 26, 9); c.fill();
     text(c, S.message, PANEL_X / 2, 703, 15.5, "#ffffff", "center", 700);
@@ -347,7 +403,7 @@ function panelTitle(c, x, title, sub) {
 }
 function panelLog(c, x, w) {
   panelTitle(c, x, "Catch Log",
-    `${S.stats.catch} caught all-time · ${Object.keys(S.journal).length}/96 species · ${Object.keys(S.forms).length}/384 coats`);
+    `${S.stats.catch} caught all-time · ${Object.keys(S.journal).length}/128 species · ${Object.keys(S.forms).length}/512 coats`);
   if (!S.log.length) text(c, "No fish in the bucket yet. Cast!", x, 150, 17, "#dff3ff");
   S.log.slice(0, 7).forEach((e, i) => {
     const y = 124 + i * 46;
@@ -360,12 +416,12 @@ function panelLog(c, x, w) {
   const sy = 124 + 7 * 46 + 12;
   c.fillStyle = "#123a52"; rr(c, x, sy, w, 118, 11); c.fill();
   text(c, "THE DAY SO FAR", x + 14, sy + 22, 15, "#ffd166", "left", 900);
-  text(c, `Species ${Object.keys(S.journal).length}/96 · Coats ${Object.keys(S.forms).length}/384 · Frenzy ${S.stats.frenzy}`,
+  text(c, `Species ${Object.keys(S.journal).length}/128 · Coats ${Object.keys(S.forms).length}/512 · Frenzy ${S.stats.frenzy}`,
     x + 14, sy + 48, 14.5, "#eaf7ff");
-  text(c, `Heaviest ${S.stats.heavy} kg · Waters ${Object.keys(S.stats.spots).length}/12 · Legends ${Object.keys(S.stats.legendsSeen).length}/12`,
+  text(c, `Heaviest ${S.stats.heavy} kg · Waters ${Object.keys(S.stats.spots).length}/16 · Legends ${Object.keys(S.stats.legendsSeen).length}/16`,
     x + 14, sy + 72, 14.5, "#eaf7ff");
   const nq = QUESTS.find((q, i) => !S.questsDone[i]);
-  text(c, nq ? `Next quest: ${nq.name} (+${nq.reward}🪙)` : "All 36 quests done. Cove Master!",
+  text(c, nq ? `Next quest: ${nq.name} (+${nq.reward}🪙)` : "All 48 quests done. Cove Master!",
     x + 14, sy + 96, 14.5, "#a7f3d0");
   const y = 632;
   c.fillStyle = "#177e70"; rr(c, x, y, w, 48, 11); c.fill();
@@ -373,7 +429,7 @@ function panelLog(c, x, w) {
 }
 function panelShop(c, x, w) {
   panelTitle(c, x, "Dockside Shop",
-    `${S.coins} coins · 14 rods + 20 baits + 14 charms = 48 gear`);
+    `${S.coins} coins · 18 rods + 24 baits + 18 charms = 60 gear`);
   const pages = [["rods", "RODS"], ["baits", "BAITS"], ["charms", "CHARMS"]];
   pages.forEach(([id, label], i) => {
     const bx = x + i * (w / 3);
@@ -382,103 +438,103 @@ function panelShop(c, x, w) {
     text(c, label, bx + (w / 3 - 6) / 2, 133, 15, S.shopPage === id ? "#17324a" : "#dff3ff", "center", 800);
   });
   if (S.shopPage === "rods") RODS.forEach((r, i) => {
-    const y = 156 + i * 35;
-    c.fillStyle = S.rod === i ? "#2a6a4f" : "#16425e"; rr(c, x, y, w, 30, 7); c.fill();
-    text(c, `${S.rod === i ? "▶ " : ""}${r.name}  ×${r.power}`, x + 11, y + 11, 14.5, "#fff", "left", 800);
-    text(c, r.desc, x + 11, y + 24, 10.5, "#a9cbdd");
+    const y = 154 + i * 28;
+    c.fillStyle = S.rod === i ? "#2a6a4f" : "#16425e"; rr(c, x, y, w, 24, 7); c.fill();
+    text(c, `${S.rod === i ? "▶ " : ""}${r.name}  ×${r.power}`, x + 11, y + 9, 13.5, "#fff", "left", 800);
+    text(c, r.desc, x + 11, y + 19, 9.5, "#a9cbdd");
     text(c, S.ownedRods[i] ? (S.rod === i ? "equipped" : "equip") : `${r.cost} 🪙`,
       x + w - 11, y + 15, 13.5, "#ffd166", "right", 800);
   });
   if (S.shopPage === "baits") BAITS.forEach((b, i) => {
-    const y = 156 + i * 25;
-    c.fillStyle = S.bait === i ? "#2a6a4f" : "#16425e"; rr(c, x, y, w, 21, 6); c.fill();
+    const y = 154 + i * 21;
+    c.fillStyle = S.bait === i ? "#2a6a4f" : "#16425e"; rr(c, x, y, w, 18, 6); c.fill();
     text(c, `${S.bait === i ? "▶ " : ""}${b.name} ×${S.baitStock[i]}`, x + 11, y + 11, 13.5, "#fff", "left", 700);
     text(c, `${b.cost} 🪙 / 5`, x + w - 11, y + 11, 13, "#ffd166", "right", 800);
   });
   if (S.shopPage === "charms") CHARMS.forEach((ch, i) => {
-    const y = 156 + i * 36;
-    c.fillStyle = S.charm === i ? "#2a6a4f" : "#16425e"; rr(c, x, y, w, 31, 7); c.fill();
-    text(c, `${S.charm === i ? "▶ " : ""}${ch.name}`, x + 11, y + 11, 14.5, "#fff", "left", 800);
-    text(c, ch.desc, x + 11, y + 24, 11, "#a9cbdd");
+    const y = 154 + i * 28;
+    c.fillStyle = S.charm === i ? "#2a6a4f" : "#16425e"; rr(c, x, y, w, 24, 7); c.fill();
+    text(c, `${S.charm === i ? "▶ " : ""}${ch.name}`, x + 11, y + 9, 13.5, "#fff", "left", 800);
+    text(c, ch.desc, x + 11, y + 19, 9.5, "#a9cbdd");
     text(c, S.ownedCharms[i] ? (S.charm === i ? "equipped" : "equip") : `${ch.cost} 🪙`,
       x + w - 11, y + 11, 13.5, "#ffd166", "right", 800);
   });
 }
 function panelJournal(c, x, w) {
   panelTitle(c, x, "Species Journal",
-    `${Object.keys(S.journal).length}/96 species · ${Object.keys(S.forms).length}/384 seasonal coats`);
+    `${Object.keys(S.journal).length}/128 species · ${Object.keys(S.forms).length}/512 seasonal coats`);
   const sorted = [...FISH].sort((a, b) => a.spot - b.spot || a.rarity - b.rarity);
   sorted.forEach((f, i) => {
     const col = i % 8, row = Math.floor(i / 8);
-    const cx = x + col * (w / 8), cy = 118 + row * 42;
+    const cx = x + col * (w / 8), cy = 116 + row * 33;
     const found = S.journal[f.id];
-    c.fillStyle = found ? "#16425e" : "#102f44"; rr(c, cx, cy, w / 8 - 4, 37, 6); c.fill();
-    if (found) drawFish(c, f, cx + w / 16 - 2, cy + 14, 0.34, 1, 1,
+    c.fillStyle = found ? "#16425e" : "#102f44"; rr(c, cx, cy, w / 8 - 4, 29, 6); c.fill();
+    if (found) drawFish(c, f, cx + w / 16 - 2, cy + 11, 0.27, 1, 1,
       seasonAt(S.season).coat);
-    else text(c, "?", cx + w / 16 - 2, cy + 14, 15, "#5d7f93", "center", 800);
+    else text(c, "?", cx + w / 16 - 2, cy + 11, 13, "#5d7f93", "center", 800);
     // four coat dots: which seasons this species has been journaled in
     for (let sIdx = 0; sIdx < 4; sIdx++) {
       c.fillStyle = S.forms[`${f.id}:${sIdx}`]
         ? seasonAt(sIdx).coat : "rgba(255,255,255,0.18)";
-      c.beginPath(); c.arc(cx + 9 + sIdx * 9, cy + 30, 3, 0, 7); c.fill();
+      c.beginPath(); c.arc(cx + 9 + sIdx * 9, cy + 23, 2.6, 0, 7); c.fill();
     }
   });
-  text(c, "Legends bite at SLACK TIDE.",
+  text(c, "Legends: SLACK TIDE or FULL MOON.",
     x + w / 2, 646, 13.5, "#ffd166", "center", 800);
   text(c, "Cast the shoal's EDGE — never its middle.",
     x + w / 2, 668, 13.5, "#a7f3d0", "center", 800);
 }
 function panelQuests(c, x, w) {
   panelTitle(c, x, "Quest Board",
-    `${Object.keys(S.questsDone).length}/36 done — rewards pay in coins`);
+    `${Object.keys(S.questsDone).length}/48 done — rewards pay in coins`);
   QUESTS.forEach((q, i) => {
     const col = i % 2, row = Math.floor(i / 2);
-    const qx = x + col * (w / 2 + 4), y = 118 + row * 29, qw = w / 2 - 4;
+    const qx = x + col * (w / 2 + 4), y = 116 + row * 22, qw = w / 2 - 4;
     const done = S.questsDone[i], prog = Math.min(q.need, questProgress(q));
-    c.fillStyle = done ? "#1e5631" : "#16425e"; rr(c, qx, y, qw, 25, 7); c.fill();
-    text(c, `${done ? "✓" : "○"} ${q.name}`, qx + 8, y + 13, 11.5, "#ffffff", "left", 800);
-    text(c, `${prog}/${q.need}`, qx + qw - 7, y + 13, 11, "#ffd166", "right", 800);
+    c.fillStyle = done ? "#1e5631" : "#16425e"; rr(c, qx, y, qw, 19, 6); c.fill();
+    text(c, `${done ? "✓" : "○"} ${q.name}`, qx + 7, y + 10, 10.5, "#ffffff", "left", 800);
+    text(c, `${prog}/${q.need}`, qx + qw - 6, y + 10, 10, "#ffd166", "right", 800);
   });
 }
 function panelSpots(c, x, w) {
-  panelTitle(c, x, "Twelve Waters × 4 Seasons",
-    `Click to travel — 8 species each · ${seasonAt(S.season).name}`);
+  panelTitle(c, x, "Sixteen Waters",
+    `4 seasons × 8 moons · click to travel · ${seasonAt(S.season).name}`);
   SPOTS.forEach((s, i) => {
-    const y = 120 + i * 44;
-    c.fillStyle = S.spot === i ? "#2a6a4f" : "#16425e"; rr(c, x, y, w, 39, 9); c.fill();
+    const y = 116 + i * 34;
+    c.fillStyle = S.spot === i ? "#2a6a4f" : "#16425e"; rr(c, x, y, w, 30, 8); c.fill();
     const grad = c.createLinearGradient(x, y, x + 62, y);
     grad.addColorStop(0, s.sky[0]); grad.addColorStop(1, s.water[0]);
-    c.fillStyle = grad; rr(c, x + 7, y + 6, 54, 27, 7); c.fill();
+    c.fillStyle = grad; rr(c, x + 6, y + 5, 50, 20, 6); c.fill();
     text(c, `${S.spot === i ? "▶ " : ""}${s.name}${S.mode === 5 && S.targetSpot === i ? " 🎯" : ""}`,
-      x + 72, y + 14, 15.5, "#ffffff", "left", 800);
-    text(c, `${MIGRATIONS[i]} · ${s.sub}`.slice(0, 38), x + 72, y + 29, 11, "#a9cbdd");
+      x + 64, y + 11, 14, "#ffffff", "left", 800);
+    text(c, `${MIGRATIONS[i]} · 8 species`, x + 64, y + 23, 10, "#a9cbdd");
     const found = FISH.filter(f => f.spot === i && S.journal[f.id]).length;
-    text(c, `${found}/8 🐟`, x + w - 12, y + 20, 14, "#ffd166", "right", 800);
+    text(c, `${found}/8 🐟`, x + w - 10, y + 15, 13, "#ffd166", "right", 800);
   });
 }
 function drawMenu(c) {
   c.fillStyle = "rgba(4,24,38,0.66)"; c.fillRect(0, 0, PANEL_X, H);
   text(c, "KANCIL COVE", PANEL_X / 2, 150, 66, "#ffd166", "center", 900);
-  text(c, "the seasons move the shoals", PANEL_X / 2, 192, 24, "#a7f3d0", "center", 800);
-  text(c, "96 fish · 384 seasonal coats · 12 waters × 4 seasons · 36 quests · 6 modes · 48 gear · 12 legends",
+  text(c, "the moon pulls the legends", PANEL_X / 2, 192, 24, "#a7f3d0", "center", 800);
+  text(c, "128 fish · 512 coats · 16 waters · 48 quests · 7 modes · 60 gear · 16 legends",
     PANEL_X / 2, 226, 17.5, "#ffffff", "center", 800);
   MODES.forEach((m, i) => {
-    const x = 22 + i * 144, y = 262;
+    const x = 16 + i * 123, y = 262;
     c.fillStyle = S.mode === i ? "#ffd166" : "rgba(13,43,62,0.94)";
-    rr(c, x, y, 132, 150, 16); c.fill();
+    rr(c, x, y, 114, 160, 16); c.fill();
     c.strokeStyle = "#ffd166"; c.lineWidth = S.mode === i ? 4 : 2;
-    rr(c, x, y, 132, 150, 16); c.stroke();
-    text(c, `${i + 1}`, x + 66, y + 28, 25, S.mode === i ? "#17324a" : "#ffd166", "center", 900);
-    wrap(c, m.name, x + 66, y + 58, 118, 15.5, S.mode === i ? "#17324a" : "#ffffff");
-    wrap(c, m.desc, x + 66, y + 96, 116, 11.5, S.mode === i ? "#33566e" : "#a9cbdd");
+    rr(c, x, y, 114, 160, 16); c.stroke();
+    text(c, `${i + 1}`, x + 57, y + 28, 25, S.mode === i ? "#17324a" : "#ffd166", "center", 900);
+    wrap(c, m.name, x + 57, y + 58, 102, 14.5, S.mode === i ? "#17324a" : "#ffffff");
+    wrap(c, m.desc, x + 57, y + 94, 100, 11, S.mode === i ? "#33566e" : "#a9cbdd");
   });
   c.fillStyle = "#177e70"; rr(c, PANEL_X / 2 - 170, 442, 340, 58, 15); c.fill();
   text(c, "▶  START FISHING  (Enter)", PANEL_X / 2, 471, 23, "#ffffff", "center", 900);
-  text(c, "Every cast turns the tide; every eight casts turn the season.",
+  text(c, "Every cast turns the tide, every four the moon, every eight the season.",
     PANEL_X / 2, 534, 16.5, "#eaf7ff", "center", 700);
   text(c, "Cast the shoal's EDGE for a frenzy — never its middle. Hook on the !",
     PANEL_X / 2, 560, 16.5, "#eaf7ff", "center", 700);
-  text(c, "Journal all 384 seasonal coats. Beat all 8 rival anglers.",
+  text(c, "At FULL MOON the 16 legends bite at any tide. Journal all 512 coats.",
     PANEL_X / 2, 594, 15.5, "#ffd166", "center", 700);
 }
 function wrap(c, s, x, y, maxW, size, color) {

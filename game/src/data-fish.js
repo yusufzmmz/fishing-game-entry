@@ -1,8 +1,9 @@
-// Kancil Cove v3 — 96 named fish: 8 in each of 12 waters, every one with a
+// Kancil Cove v4 — 128 named fish: 8 in each of 16 waters, every one with a
 // rarity, a depth band the turning tide moves it through, a home season whose
-// coat it wears (96 species x 4 seasons = 384 seasonal forms), a body shape
+// coat it wears (128 species x 4 seasons = 512 seasonal forms), a body shape
 // the art draws differently, a weight, a price and a fight rating. Every
-// water now keeps its own Legendary — 12 legends, one per water.
+// water keeps its own Legendary — 16 legends, one per water, and the full
+// moon (moon.js) can call any of them up at any tide.
 // Columns: name, water, rarity (0 common … 4 legendary), depth (0 surface,
 // 1 mid-water, 2 deep), kg, price, colour, pattern, shape, fight, flavour.
 const ROWS = [
@@ -104,6 +105,41 @@ const ROWS = [
   ["Glyph Tetra",10,2,0,0.35,92,"#ffd166","glow","slim",3,"Its flank is one word long."],
   ["Cometfall Arowana",11,3,0,3.9,285,"#ff70a6","glow","long",7,"Fell bright, swims brighter."],
   ["Crater Glass Eel",11,2,2,1.9,118,"#cdb4db","plain","eel",5,"Starlight, poured into a ribbon."],
+  // v4: four new waters beyond the crater — the moonlit lagoon, the
+  // tideclock harbor, the aurora fjord and the caldera mirror, eight
+  // named species each with a Legendary of their own.
+  ["Moonfall Mackerel",12,1,0,1.9,44,"#a2d2ff","glow","slim",4,"Falls with the moon, every night."],
+  ["Lagoon Lantern Ray",12,2,2,5.4,150,"#7209b7","glow","ray",6,"Its wings carry harbor lights."],
+  ["Silver Eclipse Carp",12,3,1,4.6,290,"#e8f1f2","spots","koi",7,"Half bright, half shadow, always."],
+  ["Tideglass Tetra",12,0,0,0.3,14,"#caf0f8","plain","slim",1,"You see the moon through it."],
+  ["Drowned Bell Eel",12,2,2,3.4,135,"#5a189a","plain","eel",6,"Rings softly on the lagoon floor."],
+  ["Starwake Squid",12,3,1,2.6,240,"#3a0ca3","glow","squid",7,"Ink like a comet's tail."],
+  ["Crescent Puffer",12,1,1,1.1,52,"#ffd6a5","spots","puffer",3,"Inflates into a small moon."],
+  ["Mother of Tides",12,4,2,24.0,1250,"#4361ee","glow","long",10,"The moon pulls her, and she pulls the sea."],
+  ["Harbor Clockfish",13,1,1,1.3,40,"#e9c46a","stripe","round",3,"Bites on the hour, never early."],
+  ["Rope-and-Tar Catfish",13,2,2,4.2,118,"#343a40","plain","cat",5,"Smells of ships and patience."],
+  ["Gullshadow Herring",13,0,0,0.4,12,"#ced4da","plain","slim",1,"A thousand silver warnings."],
+  ["Brass Sextant Bass",13,2,1,3.1,128,"#bc6c25","stripe","round",6,"Navigates the harbor by taste."],
+  ["Foghorn Cod",13,3,2,6.6,310,"#6c757d","spots","long",7,"You hear it before you see it."],
+  ["Lantern Oil Sardine",13,1,0,0.5,30,"#ffb703","glow","slim",2,"Burns bright, briefly, beautifully."],
+  ["Anchor Chain Eel",13,2,2,2.8,112,"#495057","plain","eel",5,"Rattles against the harbor stones."],
+  ["Admiral of the Tideclock",13,4,1,20.0,1180,"#023e8a","stripe","long",10,"He set the harbor clock. It obeys him."],
+  ["Aurora Pike",14,2,1,4.0,142,"#80ffdb","stripe","long",6,"Strikes when the sky turns green."],
+  ["Fjord Icefish",14,1,2,1.6,58,"#e0fbfc","plain","slim",3,"Clear as the water it swims."],
+  ["Northern Lights Salmon",14,3,0,5.0,330,"#06d6a0","glow","slim",7,"Runs under a burning sky."],
+  ["Glacier Lantern Char",14,2,2,2.4,126,"#90e0ef","glow","round",5,"A lamp sunk in blue ice."],
+  ["Snowmelt Grayling",14,1,0,0.9,42,"#b8b8ff","stripe","slim",3,"Sail up, spring is coming."],
+  ["Whalefall Cod",14,3,2,7.8,345,"#335c67","spots","long",8,"Feeds where giants come to rest."],
+  ["Midnight Sun Trout",14,2,0,2.0,120,"#ffd166","spots","slim",5,"It has never seen the dark."],
+  ["Aurora Queen Sturgeon",14,4,2,21.0,1210,"#2a9d8f","glow","long",10,"The sky dances because she turns."],
+  ["Caldera Mirror Carp",15,2,1,3.8,138,"#f4a261","spots","koi",6,"Reflects the volcano, calmly."],
+  ["Obsidian Bass",15,2,2,3.3,132,"#212529","plain","round",6,"Black glass that bites back."],
+  ["Steam Vent Loach",15,1,2,1.2,54,"#adb5bd","plain","eel",4,"Lives where the lake breathes out."],
+  ["Ember Mirror Tetra",15,1,0,0.35,34,"#ff8fa3","glow","slim",2,"A spark that learned to swim."],
+  ["Ashen King Catfish",15,3,2,6.0,320,"#6a040f","spots","cat",8,"Whiskers grey with old eruptions."],
+  ["Sulfur Spring Guppy",15,0,0,0.25,16,"#fee440","glow","round",1,"Bright as the spring it haunts."],
+  ["Lava Tube Eel",15,3,2,4.4,300,"#9d0208","plain","eel",7,"Swims the mountain's old veins."],
+  ["Heart of the Caldera",15,4,2,25.0,1320,"#e76f51","glow","long",10,"The lake is warm because it dreams."],
 ];
 export const FISH = ROWS.map(
   ([name, spot, rarity, depth, kg, price, color, pattern, shape, fight, flavor], id) =>
