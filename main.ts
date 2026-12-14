@@ -2,9 +2,11 @@
 //
 // The game itself lives in game/: plain static files a desktop browser loads
 // offline (game/index.html plus its ES modules, no library, no network
-// request) — 72 named fish across 12 waters, 24 quests, 5 modes, 32 gear,
-// a turning tide that moves the fish between depth bands, tension fights,
-// a catch log, a dockside shop and a six-rival duel ladder. This program is only the courier:
+// request) — 96 named fish in 384 seasonal coats across 12 waters x 4
+// seasons, 36 quests, 6 modes, 48 gear, 12 legends: every cast turns the
+// tide, every eight casts turn the season, and the migrating shoal's edge
+// is where predators strike in a frenzy. Tension fights, a catch log, a
+// dockside shop and an eight-rival duel ladder. This program is the courier:
 // it copies game/ and screenshots/ from beside this file into the output
 // directory and writes dossier.json there with the vendored make.fun
 // library, so the judge receives exactly the files this repo ships.
@@ -24,8 +26,8 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 /** Identity of the game this entrypoint hands in; logged on a clean run. */
 export const GAME = {
   title: 'Kancil Cove',
-  version: '2.0.0',
-  tagline: 'the tide moves the fish: 72 fish, 12 waters, 24 quests, 5 modes, 32 gear',
+  version: '3.0.0',
+  tagline: 'the seasons move the shoals: 96 fish, 384 seasonal coats, 12 waters, 36 quests, 6 modes, 48 gear, 12 legends',
 };
 
 const here = fileURLToPath(new URL('.', import.meta.url));

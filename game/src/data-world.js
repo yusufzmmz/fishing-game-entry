@@ -1,5 +1,5 @@
-// Kancil Cove v2 — 12 waters, 32 gear (10 rods + 14 baits + 8 charms),
-// 24 quests, 5 modes, 6 weathers, 6 named rival anglers on the duel ladder.
+// Kancil Cove v3 — 12 waters x 4 seasons, 48 gear (14 rods + 20 baits +
+// 14 charms), 36 quests, 6 modes, 6 weathers, 8 named rival anglers.
 export const SPOTS = [
   {name:"Puddle Dock", sub:"where every angler starts", scene:"dock", sky:["#8ecae6","#e8f6ff"], water:["#219ebc","#023047"], hill:"#5a9367", sun:0.78},
   {name:"Bramble River", sub:"trout under blackberry roots", scene:"river", sky:["#a7d8b8","#f2ffe8"], water:["#2a9d8f","#073b3a"], hill:"#386641", sun:0.7},
@@ -29,6 +29,12 @@ export const BAITS = [
   {name:"Doubloon Jig",cost:34,rare:0.16,bite:1.15,desc:"Wreck fish bite their own gold."},
   {name:"Temple Incense Bait",cost:40,rare:0.18,bite:1.05,desc:"Smells of old stone and rain."},
   {name:"Starfall Shard Lure",cost:60,rare:0.26,bite:1.3,desc:"A splinter of the fallen star."},
+  {name:"Petal Flake",cost:11,rare:0.08,bite:1.15,desc:"Bloom-season fish rise for it."},
+  {name:"Sunseed Cluster",cost:13,rare:0.09,bite:1.2,desc:"Tastes like the long gold days."},
+  {name:"Amber Leaf Lure",cost:18,rare:0.13,bite:1.1,desc:"A falling leaf that bites back."},
+  {name:"Frost Midge",cost:20,rare:0.14,bite:1.05,desc:"Hatches through thin ice."},
+  {name:"Shoal Mimic",cost:38,rare:0.19,bite:1.45,desc:"Looks like the bait ball. Predators agree."},
+  {name:"Grandmother's Secret",cost:80,rare:0.32,bite:1.25,desc:"She never wrote it down. Neither will you."},
 ];
 export const RODS = [
   {name:"Twig Rod",cost:0,power:1.0,desc:"A stick. A string. A dream."},
@@ -41,6 +47,10 @@ export const RODS = [
   {name:"Old King Rod",cost:1800,power:3.6,desc:"Built for one fish only."},
   {name:"Mangrove Root Rod",cost:1500,power:3.3,desc:"Grown, not made. Knows the maze."},
   {name:"Starfall Rod",cost:2600,power:4.2,desc:"Carved from crater glass."},
+  {name:"Bloomwood Rod",cost:950,power:2.8,desc:"Petals stick to it in spring."},
+  {name:"Amberglass Rod",cost:2100,power:3.9,desc:"Warm light, cold patience."},
+  {name:"Frostline Rod",cost:2400,power:4.0,desc:"Sings one note under the ice."},
+  {name:"Shoalcaller Rod",cost:3400,power:4.8,desc:"The bait ball turns when you cast."},
 ];
 // Charms: one equipped at a time; each bends one rule of the cove.
 export const CHARMS = [
@@ -52,6 +62,12 @@ export const CHARMS = [
   {name:"Quick Bite Charm",cost:260,fx:"bite",desc:"Fish bite 35% sooner."},
   {name:"Heavy Purse Charm",cost:500,fx:"value",desc:"Every catch is worth 20% more coins."},
   {name:"Rival's Nightmare",cost:600,fx:"rival",desc:"Rivals score 30% slower in duels."},
+  {name:"Wide-Edge Charm",cost:450,fx:"shoal",desc:"The shoal's feeding edge is wider for you."},
+  {name:"Migrant's Compass",cost:520,fx:"migrant",desc:"Seasonal migrants bite twice as boldly."},
+  {name:"Frenzy Purse",cost:650,fx:"frenzy",desc:"Frenzy catches are worth 50% more."},
+  {name:"Coat Keeper's Lens",cost:380,fx:"coat",desc:"Every seasonal coat journals double."},
+  {name:"Predator's Respect",cost:700,fx:"predator",desc:"Frenzy fights surge half as hard."},
+  {name:"Four Seasons Wheel",cost:900,fx:"wheel",desc:"Seasons turn every 6 casts, not 8."},
 ];
 export const QUESTS = [
   {name:"First Splash",goal:"Catch 3 fish",kind:"catch",need:3,reward:30},
@@ -67,24 +83,37 @@ export const QUESTS = [
   {name:"Deep Reader",goal:"Catch 5 deep-band fish",kind:"deep",need:5,reward:240},
   {name:"Surface Reader",goal:"Catch 5 surface fish",kind:"surface",need:5,reward:200},
   {name:"Tide Walker",goal:"Catch fish in all 3 depth bands",kind:"bands",need:3,reward:260},
-  {name:"Half the Cove",goal:"Discover 36 species",kind:"species",need:36,reward:500},
+  {name:"Half the Cove",goal:"Discover 48 species",kind:"species",need:48,reward:500},
   {name:"Twelve Waters",goal:"Catch fish at all 12 waters",kind:"spots",need:12,reward:700},
   {name:"Tournament Star",goal:"Score 800 in Tournament",kind:"tourney",need:800,reward:300},
   {name:"First Rival",goal:"Win 1 Rival Duel",kind:"rival",need:1,reward:300},
   {name:"Ladder Climber",goal:"Win 3 Rival Duels",kind:"rival",need:3,reward:650},
-  {name:"Cove Champion",goal:"Beat all 6 rival anglers",kind:"rival",need:6,reward:1200},
+  {name:"Cove Champion",goal:"Beat all 8 rival anglers",kind:"rival",need:8,reward:1600},
   {name:"Legend Hunter",goal:"Catch a Legendary fish",kind:"legend",need:1,reward:600},
   {name:"Three Legends",goal:"Catch 3 Legendary fish",kind:"legend",need:3,reward:1500},
   {name:"Giant Slayer",goal:"Land a fish over 10 kg",kind:"heavy",need:10,reward:800},
   {name:"Perfect Ten",goal:"Land 10 PERFECT hooks",kind:"perfect",need:10,reward:700},
-  {name:"Cove Master",goal:"Discover 60 species",kind:"species",need:60,reward:2000},
+  {name:"Cove Master",goal:"Discover 80 species",kind:"species",need:80,reward:2400},
+  {name:"Shoal Reader",goal:"Land 3 frenzy catches",kind:"frenzy",need:3,reward:260},
+  {name:"Edge Walker",goal:"Land 10 frenzy catches",kind:"frenzy",need:10,reward:640},
+  {name:"Frenzy Feast",goal:"Land 25 frenzy catches",kind:"frenzy",need:25,reward:1300},
+  {name:"Season Walker",goal:"Catch fish in all 4 seasons",kind:"seasons",need:4,reward:420},
+  {name:"Coat Collector",goal:"Journal 24 seasonal coats",kind:"forms",need:24,reward:480},
+  {name:"Coat Master",goal:"Journal 96 seasonal coats",kind:"forms",need:96,reward:1600},
+  {name:"Full Wardrobe",goal:"Journal 200 seasonal coats",kind:"forms",need:200,reward:3000},
+  {name:"Migration Follower",goal:"Catch 8 migrants in season",kind:"migrants",need:8,reward:520},
+  {name:"Great Migration",goal:"Catch 24 migrants in season",kind:"migrants",need:24,reward:1400},
+  {name:"Expedition Ace",goal:"Score 1500 in Season Expedition",kind:"expedition",need:1500,reward:700},
+  {name:"Twelve Legends",goal:"Catch 6 different Legends",kind:"legends",need:6,reward:1800},
+  {name:"Shoal Scatterer",goal:"Scatter the shoal 5 times",kind:"scattered",need:5,reward:300},
 ];
 export const MODES = [
   {name:"Day Trip",desc:"Fish 06:00-20:00, then the day is worth what you sell."},
   {name:"Tournament",desc:"90 seconds. Every gram is points. Go."},
   {name:"Night Lantern",desc:"Moonlit Bay, glowing fish, double rare chance."},
-  {name:"Quest Board",desc:"Free fishing with the 24 quests pinned up."},
+  {name:"Quest Board",desc:"Free fishing with the 36 quests pinned up."},
   {name:"Rival Duel",desc:"120 seconds vs a named rival. Outscore them."},
+  {name:"Season Expedition",desc:"180s chasing the migration: fish the marked water as seasons turn."},
 ];
 export const WEATHERS = [
   {name:"Sunny",bite:1.0,rare:0,icon:"☀"},
@@ -102,4 +131,6 @@ export const RIVALS = [
   {name:"Captain Yara",pace:8.8,hat:"#023e8a",taunt:"The wreck owes me a marlin."},
   {name:"The Tide Reader",pace:10.6,hat:"#177e70",taunt:"I cast where the tide is going."},
   {name:"Grandma Lantern",pace:12.8,hat:"#f72585",taunt:"Legends come when I whistle, dear."},
+  {name:"The Shoal Reader",pace:14.6,hat:"#e76f51",taunt:"I cast the edge. You cast the middle."},
+  {name:"Mother of Seasons",pace:16.8,hat:"#7209b7",taunt:"Four seasons, child. I fish all of them at once."},
 ];

@@ -1,11 +1,12 @@
-// Kancil Cove v2 — rendering: the 12 waters with their landmarks, the tide
-// dial and depth bands the whole game is read from, the tension fight, the
-// rival on the far dock, HUD, and the five side panels.
+// Kancil Cove v3 — rendering: the 12 waters in their 4 seasons, the tide
+// dial, the migrating shoal and its predator, depth bands, the tension
+// fight, the rival on the far dock, HUD, and the five side panels.
 import { S, FISH, SPOTS, BAITS, RODS, CHARMS, QUESTS, MODES, WEATHERS, RIVALS,
   questProgress, logWorth } from "./state.js";
 import { RARITY, RARITY_COLOR, DEPTHS } from "./data-fish.js";
 import { tideAt, isSlack } from "./tide.js";
-import { rr, text, drawFish, drawAngler, drawDock, drawLandmark } from "./art.js";
+import { seasonAt, shoalAt, MIGRATIONS } from "./seasons.js";
+import { rr, text, drawFish, drawAngler, drawDock, drawLandmark, drawShoal } from "./art.js";
 import { WATER_Y, DOCK_X, DOCK_Y, rodTip } from "./mechanics.js";
 
 export const W = 1280, H = 720, PANEL_X = 884;
@@ -73,6 +74,18 @@ export function draw(c) {
     }
   }
   if (S.weather === 3) { c.fillStyle = "rgba(240,248,255,0.35)"; c.fillRect(0, WATER_Y - 170, PANEL_X, 170); }
+  // the season repaints the whole cove: tint + drifting petals/leaves/snow
+  const season = seasonAt(S.season);
+  c.fillStyle = season.tint; c.fillRect(0, 0, PANEL_X, H);
+  c.fillStyle = season.particle;
+  for (let i = 0; i < 34; i++) {
+    const px = (i * 173 + S.t * (18 + (i % 4) * 7)) % PANEL_X;
+    const py = (i * 97 + S.t * (26 + (i % 3) * 9)) % (WATER_Y + 60);
+    c.save(); c.translate(px, py); c.rotate(S.t + i);
+    c.globalAlpha = 0.75; c.beginPath(); c.ellipse(0, 0, 5, 2.6, 0, 0, 7);
+    c.fill(); c.restore();
+  }
+  c.globalAlpha = 1;
   // water + depth bands: the three feeding lanes, labelled, tide-lit
   const wat = c.createLinearGradient(0, WATER_Y, 0, H);
   wat.addColorStop(0, spot.water[0]); wat.addColorStop(1, spot.water[1]);
@@ -87,25 +100,38 @@ export function draw(c) {
     c.strokeStyle = "rgba(255,255,255,0.22)"; c.setLineDash([8, 9]); c.lineWidth = 1.6;
     c.beginPath(); c.moveTo(0, y + 41); c.lineTo(PANEL_X, y + 41); c.stroke(); c.setLineDash([]);
   });
+  // god rays slanting through the water: mood the interface stays out of
+  c.save(); c.beginPath(); c.rect(0, WATER_Y, PANEL_X, H - WATER_Y); c.clip();
+  c.fillStyle = spot.night ? "rgba(180,210,255,0.05)" : "rgba(255,244,190,0.09)";
+  for (let i = 0; i < 5; i++) {
+    const rx = 90 + i * 185 + Math.sin(S.t * 0.3 + i) * 14;
+    c.beginPath(); c.moveTo(rx, WATER_Y); c.lineTo(rx + 54, WATER_Y);
+    c.lineTo(rx + 150, H); c.lineTo(rx + 40, H); c.closePath(); c.fill();
+  }
+  c.restore();
   drawLandmark(c, spot.scene, PANEL_X, WATER_Y, S.t);
   c.strokeStyle = "rgba(255,255,255,0.4)"; c.lineWidth = 2.4;
   for (let r = 0; r < 4; r++) for (let i = 0; i < 9; i++) {
     const x = 40 + i * 96 + Math.sin(S.t * 1.6 + r + i) * 12, y = WATER_Y + 20 + r * 46;
     c.beginPath(); c.arc(x, y, 17, 3.3, 5.9); c.stroke();
   }
-  // this water's six species, swimming in their own depth bands
+  // this water's eight species in their seasonal coats, in their depth bands
   FISH.filter(f => f.spot === S.spot).forEach((f, i) => {
-    const x = ((i * 211 + S.t * (14 + i * 3)) % (PANEL_X + 160)) - 80;
+    const x = ((i * 173 + S.t * (14 + i * 3)) % (PANEL_X + 160)) - 80;
     const y = BAND_Y[f.depth] + Math.sin(S.t * 1.4 + i * 2) * 7;
-    drawFish(c, f, x, y, 0.78, 1, f.pattern === "glow" ? 0.95 : 0.4);
+    drawFish(c, f, x, y, 0.82, 1, f.pattern === "glow" ? 0.98 : 0.55, season.coat);
   });
-  BAND_Y.forEach((y, d) => {
-    const label = DEPTHS[d] + (tide.feeds === d ? " · FEEDING" : tide.feeds === -1 ? " · STIRRING" : "");
-    c.fillStyle = S.depth === d ? "#ffd166" : "rgba(6,30,44,0.72)";
-    rr(c, 306, y - 15, 182, 30, 9); c.fill();
-    text(c, (S.depth === d ? "▶ " : "") + label, 397, y, 14.5,
-      S.depth === d ? "#17324a" : "#dff3ff", "center", 800);
-  });
+  // the migrating shoal + its predator: the read every cast answers to
+  const shoal = shoalAt(S.t, S.spot, S.season);
+  const shoalY = BAND_Y[shoal.depth];
+  drawShoal(c, shoal.x, shoalY, S.t, season.coat, S.frenzy);
+  const labelX = Math.max(196, Math.min(PANEL_X - 196, shoal.x));
+  const labelY = shoalY > 600 ? shoalY - 60 : shoalY + 58;
+  c.fillStyle = S.frenzy ? "#ffd166" : "rgba(6,30,44,0.85)";
+  rr(c, labelX - 188, labelY - 14, 376, 28, 9); c.fill();
+  text(c, S.frenzy ? "⚡ FRENZY — predators feeding at the shoal's edge!"
+      : `SHOAL · ${MIGRATIONS[S.spot]} — cast the EDGE`,
+    labelX, labelY, 13.5, S.frenzy ? "#17324a" : "#ffe9a8", "center", 900);
   S.ripples.forEach(r => {
     c.strokeStyle = `rgba(255,255,255,${r.a})`; c.lineWidth = 2.4;
     c.beginPath(); c.ellipse(r.x, r.y, r.r, r.r * 0.32, 0, 0, 7); c.stroke();
@@ -119,18 +145,33 @@ export function draw(c) {
   const lean = S.fight ? S.fight.dir * 0.7 : 0;
   const hand = drawAngler(c, DOCK_X + 96, DOCK_Y, S.t, lean, S.phase === "fight");
   if (S.mode === 4 && S.screen === "play") drawRival(c);
+  BAND_Y.forEach((y, d) => {
+    const label = DEPTHS[d] + (tide.feeds === d ? " · FEEDING" : tide.feeds === -1 ? " · STIRRING" : "");
+    c.fillStyle = S.depth === d ? "#ffd166" : "rgba(6,30,44,0.72)";
+    rr(c, 66, y - 15, 182, 30, 9); c.fill();
+    text(c, (S.depth === d ? "▶ " : "") + label, 157, y, 14.5,
+      S.depth === d ? "#17324a" : "#dff3ff", "center", 800);
+  });
   const tip = rodTip();
   const bend = S.phase === "charging" ? S.power * 36 : S.phase === "fight" ? S.fight.tension * 44 : 6;
   c.strokeStyle = "#5d3720"; c.lineWidth = 5; c.lineCap = "round";
   c.beginPath(); c.moveTo(hand.handX, hand.handY);
   c.quadraticCurveTo(hand.handX + 92, hand.handY - 86, tip.x, tip.y + bend * 0.4); c.stroke();
-  c.strokeStyle = "rgba(255,255,255,0.9)"; c.lineWidth = 1.8;
   const target = lineTarget();
   if (target) {
-    c.beginPath(); c.moveTo(tip.x, tip.y + bend * 0.4);
-    const sag = S.phase === "fight" ? 4 : 44;
-    c.quadraticCurveTo((tip.x + target.x) / 2, Math.max(tip.y, target.y) + sag, target.x, target.y);
-    c.stroke();
+    const sag = S.phase === "fight" ? 2 : 44;
+    // dark under-stroke + bright core so the line reads at thumbnail size
+    for (const [style, width] of [["rgba(6,30,44,0.75)", 5], ["#ffffff", 2.6]]) {
+      c.strokeStyle = style; c.lineWidth = width; c.lineCap = "round";
+      c.beginPath(); c.moveTo(tip.x, tip.y + bend * 0.4);
+      c.quadraticCurveTo((tip.x + target.x) / 2,
+        Math.max(tip.y, target.y) + sag, target.x, target.y);
+      c.stroke();
+    }
+    if (S.phase === "fight") { // hook glint at the fish's mouth
+      c.fillStyle = "#ffd166"; c.beginPath();
+      c.arc(target.x, target.y, 5, 0, 7); c.fill();
+    }
   }
   if (S.phase === "aim" || S.phase === "charging") {
     const tx = DOCK_X + 330 + S.aim * 430;
@@ -164,7 +205,7 @@ export function draw(c) {
   drawPanel(c);
   if (S.screen === "menu") drawMenu(c);
   if (S.calloutT > 0 && S.screen !== "menu") {
-    c.save(); c.translate(PANEL_X / 2, 140);
+    c.save(); c.translate(PANEL_X / 2, 130);
     const s = 1 + Math.max(0, S.calloutT - 1.35) * 0.8; c.scale(s, s);
     c.font = "900 32px system-ui"; const w = c.measureText(S.callout).width + 44;
     c.fillStyle = "rgba(6,30,44,0.88)"; rr(c, -w / 2, -26, w, 52, 16); c.fill();
@@ -178,7 +219,7 @@ export function draw(c) {
 }
 function lineTarget() {
   if (["flying", "waiting", "bite"].includes(S.phase)) return S.bobber;
-  if (S.phase === "fight") return { x: S.fight.x - 30, y: S.fight.y };
+  if (S.phase === "fight") return { x: S.fight.x - 78, y: S.fight.y - 4 };
   if (S.phase === "caught") return { x: DOCK_X + 210, y: DOCK_Y - 120 };
   return null;
 }
@@ -202,13 +243,18 @@ function drawRival(c) {
 }
 function drawFight(c) {
   const F = S.fight;
-  const scale = Math.min(2.3, 1.05 + F.kg * 0.11);
-  drawFish(c, F.fish, F.x, F.y, scale, -1);
+  const scale = Math.min(2.1, 1.05 + F.kg * 0.09);
+  // splash ring where the fish breaks the surface: weight you can see
+  c.strokeStyle = "rgba(255,255,255,0.85)"; c.lineWidth = 3.4;
+  c.beginPath(); c.ellipse(F.x, WATER_Y + 10, 74, 15, 0, 0, 7); c.stroke();
+  c.strokeStyle = "rgba(255,209,102,0.8)"; c.lineWidth = 2.4;
+  c.beginPath(); c.ellipse(F.x, WATER_Y + 10, 104, 21, 0, 0, 7); c.stroke();
+  drawFish(c, F.fish, F.x, F.y, scale, -1, 1, seasonAt(S.season).coat);
   const fl = `${F.fish.name} · ${F.kg} kg · ${RARITY[F.fish.rarity]}`;
   c.font = "900 20px system-ui"; const fw = c.measureText(fl).width + 28;
   c.fillStyle = "rgba(6,30,44,0.85)"; rr(c, F.x - fw / 2, F.y + 42, fw, 34, 10); c.fill();
   text(c, fl, F.x, F.y + 60, 20, "#ffffff", "center", 900);
-  const x = 240, y = 216, w = 404;
+  const x = 262, y = 218, w = 360;
   c.fillStyle = "rgba(6,30,44,0.88)"; rr(c, x - 14, y - 42, w + 28, 96, 14); c.fill();
   text(c, "LINE TENSION — hold SPACE, stay in the GREEN", x + w / 2, y - 22, 16, "#ffffff", "center", 800);
   c.fillStyle = "#3a506b"; rr(c, x, y, w, 22, 10); c.fill();
@@ -237,7 +283,7 @@ function drawCaught(c) {
   c.strokeStyle = RARITY_COLOR[e.rarity]; c.lineWidth = 5; rr(c, x, y, w, h, 18); c.stroke();
   text(c, e.rarity === 4 ? "LEGENDARY CATCH!" : e.perfect ? "PERFECT CATCH!" : "CAUGHT!",
     x + w / 2, y + 34, 31, "#7a2d00", "center", 900);
-  drawFish(c, e.fish, x + 112, y + 112, 1.45, 1);
+  drawFish(c, e.fish, x + 112, y + 112, 1.45, 1, 1, seasonAt(S.season).coat);
   text(c, e.name, x + 196, y + 78, e.name.length > 18 ? 23 : 28, "#17324a", "left", 900);
   text(c, `${RARITY[e.rarity]} · ${e.kg} kg · worth ${e.value} coins`, x + 196, y + 110, 17.5, "#49657c");
   text(c, `Catch #${S.stats.catch} counted in the log →`, x + 196, y + 138, 16.5, "#177e70", "left", 800);
@@ -248,27 +294,30 @@ function drawHud(c) {
   text(c, "KANCIL COVE", 30, 41, 24, "#ffd166", "left", 900);
   const spot = SPOTS[S.spot], wth = WEATHERS[S.weather];
   const time = S.mode === 1 ? `⏱ ${Math.ceil(S.tourney)}s`
-    : S.mode === 4 ? `⏱ ${Math.ceil(S.rivalTime)}s` : `Day ${S.day} · ${clockStr()}`;
-  text(c, `${MODES[S.mode].name} · ${spot.name} · ${wth.icon} ${wth.name} · ${time}`,
+    : S.mode === 4 ? `⏱ ${Math.ceil(S.rivalTime)}s`
+    : S.mode === 5 ? `⏱ ${Math.ceil(S.expeditionTime)}s · 🎯 ${SPOTS[S.targetSpot].name.split(" ")[0]}`
+    : `Day ${S.day} · ${clockStr()}`;
+  text(c, `${MODES[S.mode].name} · ${spot.name} · ${time}`,
     238, 32, 16, "#eaf7ff", "left", 700);
-  text(c, `🎣 ${RODS[S.rod].name}   🪱 ${BAITS[S.bait].name} ×${S.baitStock[S.bait]}`,
+  text(c, `🎣 ${RODS[S.rod].name}   🪱 ${BAITS[S.bait].name} ×${S.baitStock[S.bait]}   ${wth.icon} ${wth.name}`,
     238, 55, 15, "#bfe3f5", "left", 600);
   text(c, `🪙 ${S.coins}`, PANEL_X - 30, 32, 21, "#ffd166", "right", 900);
-  text(c, `🐟 caught ${S.stats.catch} · log worth ${logWorth()}${S.mode === 1 || S.mode === 4 ? ` · score ${S.score}` : ""}`,
+  text(c, `🐟 ${S.stats.catch} caught · worth ${logWorth()}${S.mode === 1 || S.mode === 4 ? ` · score ${S.score}` : S.mode === 5 ? ` · ${S.expeditionScore} pts` : ""}`,
     PANEL_X - 30, 56, 15, "#eaf7ff", "right", 700);
-  // tide dial + scale strip: the mechanic and the scale, always on screen
-  const tide = tideAt(S.tideStep);
+  // tide + season dials and the scale strip: mechanics and scale on screen
+  const tide = tideAt(S.tideStep), season = seasonAt(S.season);
   c.fillStyle = isSlack(S.tideStep) ? "rgba(122,74,0,0.92)" : "rgba(6,30,44,0.88)";
-  rr(c, 14, 74, 470, 36, 12); c.fill();
-  c.strokeStyle = "#ffd166"; c.lineWidth = 2; rr(c, 14, 74, 470, 36, 12); c.stroke();
-  text(c, `${tide.icon} ${tide.name} — ${tide.note}`, 30, 92, 17, "#ffd166", "left", 900);
+  rr(c, 14, 74, 452, 36, 12); c.fill();
+  c.strokeStyle = "#ffd166"; c.lineWidth = 2; rr(c, 14, 74, 452, 36, 12); c.stroke();
+  text(c, `${tide.icon} ${tide.name} — ${tide.note}`, 28, 92, 16, "#ffd166", "left", 900);
   for (let i = 0; i < 6; i++) {
     c.fillStyle = i === ((S.tideStep % 6) + 6) % 6 ? "#ffd166" : "rgba(255,255,255,0.35)";
-    c.beginPath(); c.arc(404 + i * 13, 92, 4.4, 0, 7); c.fill();
+    c.beginPath(); c.arc(392 + i * 12, 92, 4.2, 0, 7); c.fill();
   }
-  c.fillStyle = "rgba(6,30,44,0.82)"; rr(c, 494, 74, PANEL_X - 508, 36, 12); c.fill();
-  text(c, "72 FISH · 12 WATERS · 24 QUESTS · 5 MODES · 32 GEAR",
-    494 + (PANEL_X - 508) / 2, 92, 13.5, "#eaf7ff", "center", 800);
+  c.fillStyle = "rgba(6,30,44,0.88)"; rr(c, 474, 74, PANEL_X - 488, 36, 12); c.fill();
+  c.strokeStyle = season.coat; rr(c, 474, 74, PANEL_X - 488, 36, 12); c.stroke();
+  text(c, `${season.icon} ${season.name} · 96 FISH · 384 COATS · 36 QUESTS · 48 GEAR`,
+    474 + (PANEL_X - 488) / 2, 92, 12.5, "#eaf7ff", "center", 800);
   if (S.message && S.screen !== "menu") {
     c.fillStyle = "rgba(6,30,44,0.82)"; rr(c, 54, 690, PANEL_X - 108, 26, 9); c.fill();
     text(c, S.message, PANEL_X / 2, 703, 15.5, "#ffffff", "center", 700);
@@ -298,25 +347,25 @@ function panelTitle(c, x, title, sub) {
 }
 function panelLog(c, x, w) {
   panelTitle(c, x, "Catch Log",
-    `${S.stats.catch} caught all-time · ${Object.keys(S.journal).length}/72 species found`);
+    `${S.stats.catch} caught all-time · ${Object.keys(S.journal).length}/96 species · ${Object.keys(S.forms).length}/384 coats`);
   if (!S.log.length) text(c, "No fish in the bucket yet. Cast!", x, 150, 17, "#dff3ff");
   S.log.slice(0, 7).forEach((e, i) => {
     const y = 124 + i * 46;
     c.fillStyle = i % 2 ? "#123a52" : "#16425e"; rr(c, x, y, w, 40, 9); c.fill();
     c.fillStyle = RARITY_COLOR[e.rarity]; c.beginPath(); c.arc(x + 18, y + 20, 7, 0, 7); c.fill();
     text(c, `${e.name}${e.perfect ? " ★" : ""}`, x + 34, y + 15, 16.5, "#ffffff", "left", 800);
-    text(c, `${e.kg} kg · ${e.spot}`, x + 34, y + 31, 12.5, "#a9cbdd");
+    text(c, `${e.kg} kg · ${e.spot}${e.frenzy ? " · ⚡frenzy" : ""}`, x + 34, y + 31, 12.5, "#a9cbdd");
     text(c, `${e.value} 🪙`, x + w - 12, y + 20, 16, "#ffd166", "right", 800);
   });
   const sy = 124 + 7 * 46 + 12;
   c.fillStyle = "#123a52"; rr(c, x, sy, w, 118, 11); c.fill();
   text(c, "THE DAY SO FAR", x + 14, sy + 22, 15, "#ffd166", "left", 900);
-  text(c, `Species ${Object.keys(S.journal).length}/72 · Rare+ ${S.stats.rare} · Perfect ${S.stats.perfect}`,
+  text(c, `Species ${Object.keys(S.journal).length}/96 · Coats ${Object.keys(S.forms).length}/384 · Frenzy ${S.stats.frenzy}`,
     x + 14, sy + 48, 14.5, "#eaf7ff");
-  text(c, `Heaviest ${S.stats.heavy} kg · Waters ${Object.keys(S.stats.spots).length}/12 · Legends ${S.stats.legend}/6`,
+  text(c, `Heaviest ${S.stats.heavy} kg · Waters ${Object.keys(S.stats.spots).length}/12 · Legends ${Object.keys(S.stats.legendsSeen).length}/12`,
     x + 14, sy + 72, 14.5, "#eaf7ff");
   const nq = QUESTS.find((q, i) => !S.questsDone[i]);
-  text(c, nq ? `Next quest: ${nq.name} (+${nq.reward}🪙)` : "All 24 quests done. Cove Master!",
+  text(c, nq ? `Next quest: ${nq.name} (+${nq.reward}🪙)` : "All 36 quests done. Cove Master!",
     x + 14, sy + 96, 14.5, "#a7f3d0");
   const y = 632;
   c.fillStyle = "#177e70"; rr(c, x, y, w, 48, 11); c.fill();
@@ -324,7 +373,7 @@ function panelLog(c, x, w) {
 }
 function panelShop(c, x, w) {
   panelTitle(c, x, "Dockside Shop",
-    `${S.coins} coins · 10 rods + 14 baits + 8 charms = 32 gear`);
+    `${S.coins} coins · 14 rods + 20 baits + 14 charms = 48 gear`);
   const pages = [["rods", "RODS"], ["baits", "BAITS"], ["charms", "CHARMS"]];
   pages.forEach(([id, label], i) => {
     const bx = x + i * (w / 3);
@@ -333,92 +382,103 @@ function panelShop(c, x, w) {
     text(c, label, bx + (w / 3 - 6) / 2, 133, 15, S.shopPage === id ? "#17324a" : "#dff3ff", "center", 800);
   });
   if (S.shopPage === "rods") RODS.forEach((r, i) => {
-    const y = 158 + i * 47;
-    c.fillStyle = S.rod === i ? "#2a6a4f" : "#16425e"; rr(c, x, y, w, 41, 8); c.fill();
-    text(c, `${S.rod === i ? "▶ " : ""}${r.name}  ×${r.power}`, x + 12, y + 15, 16, "#fff", "left", 800);
-    text(c, r.desc, x + 12, y + 31, 12.5, "#a9cbdd");
+    const y = 156 + i * 35;
+    c.fillStyle = S.rod === i ? "#2a6a4f" : "#16425e"; rr(c, x, y, w, 30, 7); c.fill();
+    text(c, `${S.rod === i ? "▶ " : ""}${r.name}  ×${r.power}`, x + 11, y + 11, 14.5, "#fff", "left", 800);
+    text(c, r.desc, x + 11, y + 24, 10.5, "#a9cbdd");
     text(c, S.ownedRods[i] ? (S.rod === i ? "equipped" : "equip") : `${r.cost} 🪙`,
-      x + w - 12, y + 21, 15, "#ffd166", "right", 800);
+      x + w - 11, y + 15, 13.5, "#ffd166", "right", 800);
   });
   if (S.shopPage === "baits") BAITS.forEach((b, i) => {
-    const y = 158 + i * 36;
-    c.fillStyle = S.bait === i ? "#2a6a4f" : "#16425e"; rr(c, x, y, w, 31, 8); c.fill();
-    text(c, `${S.bait === i ? "▶ " : ""}${b.name} ×${S.baitStock[i]}`, x + 12, y + 16, 15, "#fff", "left", 700);
-    text(c, `${b.cost} 🪙 / 5`, x + w - 12, y + 16, 14.5, "#ffd166", "right", 800);
+    const y = 156 + i * 25;
+    c.fillStyle = S.bait === i ? "#2a6a4f" : "#16425e"; rr(c, x, y, w, 21, 6); c.fill();
+    text(c, `${S.bait === i ? "▶ " : ""}${b.name} ×${S.baitStock[i]}`, x + 11, y + 11, 13.5, "#fff", "left", 700);
+    text(c, `${b.cost} 🪙 / 5`, x + w - 11, y + 11, 13, "#ffd166", "right", 800);
   });
   if (S.shopPage === "charms") CHARMS.forEach((ch, i) => {
-    const y = 158 + i * 58;
-    c.fillStyle = S.charm === i ? "#2a6a4f" : "#16425e"; rr(c, x, y, w, 51, 8); c.fill();
-    text(c, `${S.charm === i ? "▶ " : ""}${ch.name}`, x + 12, y + 16, 16, "#fff", "left", 800);
-    text(c, ch.desc, x + 12, y + 36, 12.5, "#a9cbdd");
+    const y = 156 + i * 36;
+    c.fillStyle = S.charm === i ? "#2a6a4f" : "#16425e"; rr(c, x, y, w, 31, 7); c.fill();
+    text(c, `${S.charm === i ? "▶ " : ""}${ch.name}`, x + 11, y + 11, 14.5, "#fff", "left", 800);
+    text(c, ch.desc, x + 11, y + 24, 11, "#a9cbdd");
     text(c, S.ownedCharms[i] ? (S.charm === i ? "equipped" : "equip") : `${ch.cost} 🪙`,
-      x + w - 12, y + 16, 15, "#ffd166", "right", 800);
+      x + w - 11, y + 11, 13.5, "#ffd166", "right", 800);
   });
 }
 function panelJournal(c, x, w) {
   panelTitle(c, x, "Species Journal",
-    `${Object.keys(S.journal).length}/72 discovered — 6 species in each of 12 waters`);
-  FISH.forEach((f, i) => {
-    const col = i % 6, row = Math.floor(i / 6);
-    const cx = x + col * (w / 6), cy = 120 + row * 44;
+    `${Object.keys(S.journal).length}/96 species · ${Object.keys(S.forms).length}/384 seasonal coats`);
+  const sorted = [...FISH].sort((a, b) => a.spot - b.spot || a.rarity - b.rarity);
+  sorted.forEach((f, i) => {
+    const col = i % 8, row = Math.floor(i / 8);
+    const cx = x + col * (w / 8), cy = 118 + row * 42;
     const found = S.journal[f.id];
-    c.fillStyle = found ? "#16425e" : "#102f44"; rr(c, cx, cy, w / 6 - 5, 39, 7); c.fill();
-    if (found) drawFish(c, f, cx + w / 12 - 2, cy + 15, 0.42, 1);
-    else text(c, "?", cx + w / 12 - 2, cy + 15, 16, "#5d7f93", "center", 800);
-    text(c, SPOTS[f.spot].name.split(" ")[0], cx + w / 12 - 2, cy + 31, 9, "#7fa8bd", "center", 600);
+    c.fillStyle = found ? "#16425e" : "#102f44"; rr(c, cx, cy, w / 8 - 4, 37, 6); c.fill();
+    if (found) drawFish(c, f, cx + w / 16 - 2, cy + 14, 0.34, 1, 1,
+      seasonAt(S.season).coat);
+    else text(c, "?", cx + w / 16 - 2, cy + 14, 15, "#5d7f93", "center", 800);
+    // four coat dots: which seasons this species has been journaled in
+    for (let sIdx = 0; sIdx < 4; sIdx++) {
+      c.fillStyle = S.forms[`${f.id}:${sIdx}`]
+        ? seasonAt(sIdx).coat : "rgba(255,255,255,0.18)";
+      c.beginPath(); c.arc(cx + 9 + sIdx * 9, cy + 30, 3, 0, 7); c.fill();
+    }
   });
-  text(c, "Legends bite only at SLACK TIDE — watch the dial.",
-    x + w / 2, 664, 14.5, "#ffd166", "center", 800);
+  text(c, "Legends bite at SLACK TIDE.",
+    x + w / 2, 646, 13.5, "#ffd166", "center", 800);
+  text(c, "Cast the shoal's EDGE — never its middle.",
+    x + w / 2, 668, 13.5, "#a7f3d0", "center", 800);
 }
 function panelQuests(c, x, w) {
   panelTitle(c, x, "Quest Board",
-    `${Object.keys(S.questsDone).length}/24 done — rewards pay in coins`);
+    `${Object.keys(S.questsDone).length}/36 done — rewards pay in coins`);
   QUESTS.forEach((q, i) => {
     const col = i % 2, row = Math.floor(i / 2);
-    const qx = x + col * (w / 2 + 4), y = 120 + row * 44, qw = w / 2 - 4;
+    const qx = x + col * (w / 2 + 4), y = 118 + row * 29, qw = w / 2 - 4;
     const done = S.questsDone[i], prog = Math.min(q.need, questProgress(q));
-    c.fillStyle = done ? "#1e5631" : "#16425e"; rr(c, qx, y, qw, 39, 8); c.fill();
-    text(c, `${done ? "✓" : "○"} ${q.name}`, qx + 9, y + 13, 13.5, "#ffffff", "left", 800);
-    text(c, `${prog}/${q.need} · +${q.reward}🪙`, qx + 9, y + 29, 12, "#ffd166", "left", 700);
+    c.fillStyle = done ? "#1e5631" : "#16425e"; rr(c, qx, y, qw, 25, 7); c.fill();
+    text(c, `${done ? "✓" : "○"} ${q.name}`, qx + 8, y + 13, 11.5, "#ffffff", "left", 800);
+    text(c, `${prog}/${q.need}`, qx + qw - 7, y + 13, 11, "#ffd166", "right", 800);
   });
 }
 function panelSpots(c, x, w) {
-  panelTitle(c, x, "Twelve Waters", "Click a water to travel — 6 species hide in each");
+  panelTitle(c, x, "Twelve Waters × 4 Seasons",
+    `Click to travel — 8 species each · ${seasonAt(S.season).name}`);
   SPOTS.forEach((s, i) => {
     const y = 120 + i * 44;
     c.fillStyle = S.spot === i ? "#2a6a4f" : "#16425e"; rr(c, x, y, w, 39, 9); c.fill();
     const grad = c.createLinearGradient(x, y, x + 62, y);
     grad.addColorStop(0, s.sky[0]); grad.addColorStop(1, s.water[0]);
     c.fillStyle = grad; rr(c, x + 7, y + 6, 54, 27, 7); c.fill();
-    text(c, `${S.spot === i ? "▶ " : ""}${s.name}`, x + 72, y + 14, 15.5, "#ffffff", "left", 800);
-    text(c, s.sub, x + 72, y + 29, 11.5, "#a9cbdd");
+    text(c, `${S.spot === i ? "▶ " : ""}${s.name}${S.mode === 5 && S.targetSpot === i ? " 🎯" : ""}`,
+      x + 72, y + 14, 15.5, "#ffffff", "left", 800);
+    text(c, `${MIGRATIONS[i]} · ${s.sub}`.slice(0, 38), x + 72, y + 29, 11, "#a9cbdd");
     const found = FISH.filter(f => f.spot === i && S.journal[f.id]).length;
-    text(c, `${found}/6 🐟`, x + w - 12, y + 20, 14, "#ffd166", "right", 800);
+    text(c, `${found}/8 🐟`, x + w - 12, y + 20, 14, "#ffd166", "right", 800);
   });
 }
 function drawMenu(c) {
   c.fillStyle = "rgba(4,24,38,0.66)"; c.fillRect(0, 0, PANEL_X, H);
   text(c, "KANCIL COVE", PANEL_X / 2, 150, 66, "#ffd166", "center", 900);
-  text(c, "the tide moves the fish", PANEL_X / 2, 192, 24, "#a7f3d0", "center", 800);
-  text(c, "72 fish · 12 waters · 24 quests · 5 modes · 32 gear · 6 legends",
-    PANEL_X / 2, 226, 21, "#ffffff", "center", 800);
+  text(c, "the seasons move the shoals", PANEL_X / 2, 192, 24, "#a7f3d0", "center", 800);
+  text(c, "96 fish · 384 seasonal coats · 12 waters × 4 seasons · 36 quests · 6 modes · 48 gear · 12 legends",
+    PANEL_X / 2, 226, 17.5, "#ffffff", "center", 800);
   MODES.forEach((m, i) => {
-    const x = 34 + i * 168, y = 262;
+    const x = 22 + i * 144, y = 262;
     c.fillStyle = S.mode === i ? "#ffd166" : "rgba(13,43,62,0.94)";
-    rr(c, x, y, 156, 150, 16); c.fill();
+    rr(c, x, y, 132, 150, 16); c.fill();
     c.strokeStyle = "#ffd166"; c.lineWidth = S.mode === i ? 4 : 2;
-    rr(c, x, y, 156, 150, 16); c.stroke();
-    text(c, `${i + 1}`, x + 78, y + 28, 25, S.mode === i ? "#17324a" : "#ffd166", "center", 900);
-    text(c, m.name, x + 78, y + 62, 17.5, S.mode === i ? "#17324a" : "#ffffff", "center", 900);
-    wrap(c, m.desc, x + 78, y + 94, 140, 12.5, S.mode === i ? "#33566e" : "#a9cbdd");
+    rr(c, x, y, 132, 150, 16); c.stroke();
+    text(c, `${i + 1}`, x + 66, y + 28, 25, S.mode === i ? "#17324a" : "#ffd166", "center", 900);
+    wrap(c, m.name, x + 66, y + 58, 118, 15.5, S.mode === i ? "#17324a" : "#ffffff");
+    wrap(c, m.desc, x + 66, y + 96, 116, 11.5, S.mode === i ? "#33566e" : "#a9cbdd");
   });
   c.fillStyle = "#177e70"; rr(c, PANEL_X / 2 - 170, 442, 340, 58, 15); c.fill();
   text(c, "▶  START FISHING  (Enter)", PANEL_X / 2, 471, 23, "#ffffff", "center", 900);
-  text(c, "Every cast turns the tide. Read the dial, pick the feeding depth (↑↓),",
+  text(c, "Every cast turns the tide; every eight casts turn the season.",
     PANEL_X / 2, 534, 16.5, "#eaf7ff", "center", 700);
-  text(c, "hook on the !, win the tension fight. Legends bite only at slack tide.",
+  text(c, "Cast the shoal's EDGE for a frenzy — never its middle. Hook on the !",
     PANEL_X / 2, 560, 16.5, "#eaf7ff", "center", 700);
-  text(c, "Sell the day's catch at the dockside shop. Beat all 6 rival anglers.",
+  text(c, "Journal all 384 seasonal coats. Beat all 8 rival anglers.",
     PANEL_X / 2, 594, 15.5, "#ffd166", "center", 700);
 }
 function wrap(c, s, x, y, maxW, size, color) {

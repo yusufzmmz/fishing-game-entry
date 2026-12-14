@@ -1,7 +1,9 @@
-// Kancil Cove v2 — casting, the tide turning, biting, the tension fight,
-// landing, selling, buying gear, and the rival duel clock.
+// Kancil Cove v3 — casting, the tide turning, the seasons turning slower,
+// the shoal read (edge = frenzy, middle = scattered), biting, the tension
+// fight, landing, selling, buying gear, and the rival duel clock.
 import { S, FISH, SPOTS, BAITS, RODS, CHARMS, WEATHERS, RIVALS, rnd, checkQuests, save, charmFx } from "./state.js";
 import { tideAt, isSlack, depthWeight, legendWeight } from "./tide.js";
+import { seasonAt, castAgainstShoal, seasonWeight, isMigrant, MIGRATIONS } from "./seasons.js";
 import { DEPTHS } from "./data-fish.js";
 import { splash } from "./art.js";
 import { sfx } from "./audio.js";
@@ -27,11 +29,29 @@ export function releaseCast() {
   S.phase = "flying"; S.message = ""; sfx.cast();
 }
 // The tide turns after every cast, so the next decision is a new reading.
+// The season turns every eight casts (six with the Four Seasons Wheel):
+// new coats, new migrants, the shoal moves to a new depth.
 export function turnTide() {
+  S.frenzy = false; S.shoalRead = "open";
   S.tideStep++;
   const t = tideAt(S.tideStep);
-  if (isSlack(S.tideStep)) callout("SLACK TIDE — LEGENDS BITE!");
+  S.seasonCasts++;
+  const span = charmFx() === "wheel" ? 6 : 8;
+  if (S.seasonCasts >= span) turnSeason();
+  else if (isSlack(S.tideStep)) callout("SLACK TIDE — LEGENDS BITE!");
   return t;
+}
+export function turnSeason() {
+  S.season = (S.season + 1) % 4;
+  S.seasonCasts = 0;
+  const s = seasonAt(S.season);
+  callout(`${s.icon} ${s.name} — ${MIGRATIONS[S.spot]}!`);
+  S.message = `${s.name}: ${s.note}. Cast the shoal's EDGE, not its middle!`;
+  if (S.mode === 5) advanceExpeditionTarget();
+  return s;
+}
+export function advanceExpeditionTarget() {
+  S.targetSpot = (S.targetSpot + 5) % SPOTS.length;
 }
 export function rollFish() {
   const bait = BAITS[S.bait], wth = WEATHERS[S.weather], tide = tideAt(S.tideStep);
@@ -42,7 +62,10 @@ export function rollFish() {
     let w = [46, 26, 13, 5, 2.6][f.rarity];
     w *= 1 + rareBoost * f.rarity * 3.2;
     w *= depthWeight(f.depth, S.depth, S.tideStep, charmFx());
-    if (f.rarity === 4) w *= legendWeight(S.tideStep, charmFx());
+    w *= seasonWeight(f, S.season, S.frenzy);
+    if (charmFx() === "migrant" && isMigrant(f, S.season)) w *= 2;
+    if (f.rarity === 4) w *= legendWeight(S.tideStep, charmFx())
+      * (S.frenzy ? 1.8 : 1);
     if (S.weather >= 2 && f.name === "Storm Mackerel") w *= 6;
     if (S.mode === 2 && f.pattern === "glow") w *= 3;
     return w;
@@ -54,8 +77,25 @@ export function rollFish() {
 function scheduleBite() {
   const bait = BAITS[S.bait], wth = WEATHERS[S.weather];
   const charm = charmFx() === "bite" ? 1.35 : 1;
-  S.waitT = (2.2 + rnd() * 4.5) / (bait.bite * wth.bite * charm);
+  const shoalFx = S.frenzy ? 1.9 : S.shoalRead === "scattered" ? 0.55 : 1;
+  S.waitT = (2.2 + rnd() * 4.5) / (bait.bite * wth.bite * charm * shoalFx);
   S.nibbles = 0;
+}
+// The splash is the read: where the bobber lands against the shoal decides
+// whether predators strike in a frenzy or the bait ball scatters.
+export function readShoal() {
+  const wide = charmFx() === "shoal" ? 46 : 0;
+  const read = castAgainstShoal(S.bobber.x, S.depth, S.t, S.spot, S.season, wide);
+  S.shoalRead = read.kind;
+  S.frenzy = read.kind === "frenzy";
+  if (read.kind === "frenzy") {
+    callout("SHOAL EDGE — FRENZY!");
+    splash(S.particles, S.bobber.x, WATER_Y + 4, 30, "#ffd166");
+  } else if (read.kind === "scattered") {
+    callout("TOO CLOSE — SHOAL SCATTERS!");
+    S.stats.scattered++;
+  }
+  return read;
 }
 export function updateFishing(dt) {
   const b = S.bobber;
@@ -65,12 +105,17 @@ export function updateFishing(dt) {
     if (S.power < 0) { S.power = 0; S.chargeDir = 1; }
   }
   if (S.phase === "flying") {
-    b.vy += 620 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+    b.vy += 620 * dt; b.x = Math.min(852, b.x + b.vx * dt); b.y += b.vy * dt;
     if (b.y >= WATER_Y + 8) {
-      b.y = WATER_Y + 8; S.phase = "waiting"; scheduleBite();
+      b.y = WATER_Y + 8; S.phase = "waiting";
+      const read = readShoal(); scheduleBite();
       splash(S.particles, b.x, WATER_Y + 6, 18);
       S.ripples.push({ x: b.x, y: WATER_Y + 10, r: 6, a: 0.8 });
-      S.message = `${tideAt(S.tideStep).name} · fishing ${DEPTHS[S.depth]} — watch for the !`;
+      S.message = read.kind === "frenzy"
+        ? "FRENZY at the shoal's edge — predators strike fast and rich!"
+        : read.kind === "scattered"
+          ? "You landed in the shoal's middle — it scattered. Cast the EDGE."
+          : `${tideAt(S.tideStep).name} · ${seasonAt(S.season).name} · fishing ${DEPTHS[S.depth]} — watch for the !`;
       sfx.splash();
     }
   }
@@ -119,7 +164,8 @@ function updateFight(dt) {
   F.dirT -= dt;
   if (F.dirT <= 0) {
     F.dir = rnd() < 0.5 ? -1 : 1; F.dirT = 0.8 + rnd() * 1.4;
-    if (rnd() < 0.3) { F.surge = 0.7; callout(F.fish.name.toUpperCase() + " SURGES!"); }
+    const surgeOdds = S.frenzy ? (charmFx() === "predator" ? 0.3 : 0.48) : 0.3;
+    if (rnd() < surgeOdds) { F.surge = 0.7; callout(F.fish.name.toUpperCase() + " SURGES!"); }
   }
   F.surge = Math.max(0, F.surge - dt);
   const pull = (F.fish.fight * 0.055 + F.surge * 0.35)
@@ -158,12 +204,31 @@ function updateFight(dt) {
 function landFish() {
   const F = S.fight, f = F.fish;
   const purse = charmFx() === "value" ? 1.2 : 1;
-  const value = Math.max(2, Math.round(f.price * (F.kg / f.kg) * (F.perfect ? 1.25 : 1) * purse));
+  const frenzyFx = S.frenzy ? (charmFx() === "frenzy" ? 1.95 : 1.3) : 1;
+  const migrant = isMigrant(f, S.season);
+  const value = Math.max(2, Math.round(f.price * (F.kg / f.kg)
+    * (F.perfect ? 1.25 : 1) * purse * frenzyFx * (migrant ? 1.15 : 1)));
   const entry = { name: f.name, kg: F.kg, value, rarity: f.rarity,
-    spot: SPOTS[S.spot].name, perfect: F.perfect, depth: f.depth };
+    spot: SPOTS[S.spot].name, perfect: F.perfect, depth: f.depth,
+    frenzy: S.frenzy, season: S.season };
   S.log.unshift(entry); S.caught = { ...entry, fish: f };
   S.journal[f.id] = (S.journal[f.id] || 0) + 1;
+  // The seasonal coat journals as its own form: 96 species x 4 seasons.
+  S.forms[`${f.id}:${S.season}`] = (S.forms[`${f.id}:${S.season}`] || 0)
+    + (charmFx() === "coat" ? 2 : 1);
   S.stats.catch++; S.stats.spots[S.spot] = true; S.stats.bands[f.depth] = true;
+  S.stats.seasonsSeen[S.season] = true;
+  if (S.frenzy) S.stats.frenzy++;
+  if (migrant) S.stats.migrants++;
+  if (f.rarity === 4) S.stats.legendsSeen[f.id] = true;
+  if (S.mode === 5) {
+    const onTarget = S.spot === S.targetSpot;
+    S.expeditionScore += Math.round(F.kg * 100) + f.rarity * 60
+      + (S.frenzy ? 150 : 0) + (onTarget ? 250 : 0);
+    if (S.expeditionScore > S.stats.expeditionBest)
+      S.stats.expeditionBest = S.expeditionScore;
+    if (onTarget) advanceExpeditionTarget();
+  }
   if (f.rarity >= 2) S.stats.rare++;
   if (f.rarity === 4) S.stats.legend++;
   if (S.spot === 6) S.stats.night++;
@@ -173,8 +238,11 @@ function landFish() {
   if (F.kg > S.stats.heavy) S.stats.heavy = F.kg;
   if (S.mode === 1 || S.mode === 4) S.score += Math.round(F.kg * 100) + f.rarity * 60;
   S.phase = "caught"; S.fight = null; S.tab = "log";
-  callout(f.rarity === 4 ? `LEGENDARY! +${value} coins` : `CAUGHT! +${value} coins of fish`);
-  S.message = `${f.name} — ${F.kg} kg from the ${DEPTHS[f.depth]} band. Log #${S.stats.catch}. SPACE to cast.`;
+  callout(f.rarity === 4 ? `LEGENDARY! +${value} coins`
+    : S.frenzy ? `FRENZY CATCH! +${value} coins` : `CAUGHT! +${value} coins of fish`);
+  S.message = `${f.name} — ${F.kg} kg, ${seasonAt(S.season).short} coat`
+    + `${migrant ? " (migrant in season!)" : ""}. Log #${S.stats.catch}. SPACE to cast.`;
+  S.frenzy = false; S.shoalRead = "open";
   splash(S.particles, DOCK_X + 120, WATER_Y + 4, 34);
   sfx.catch(f.rarity);
   const done = checkQuests();

@@ -1,4 +1,5 @@
-// Kancil Cove v2 — THE TURNING TIDE, the one system every cast answers to.
+// Kancil Cove v3 — THE TURNING TIDE, the fast clock every cast answers to
+// (the seasons in seasons.js are the slow clock over it).
 // Every cast turns the tide one step: LOW -> RISING -> SLACK -> HIGH ->
 // FALLING -> SLACK -> LOW ... The tide decides which depth band is feeding:
 // at low tide the deep band holds the fish, at high tide they rise to the

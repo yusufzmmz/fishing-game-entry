@@ -1,6 +1,8 @@
-// Kancil Cove v2 — 72 named fish: 6 in each of 12 waters, every one with a
-// rarity, a depth band the turning tide moves it through, a body shape the
-// art draws differently, a weight, a price and a fight rating.
+// Kancil Cove v3 — 96 named fish: 8 in each of 12 waters, every one with a
+// rarity, a depth band the turning tide moves it through, a home season whose
+// coat it wears (96 species x 4 seasons = 384 seasonal forms), a body shape
+// the art draws differently, a weight, a price and a fight rating. Every
+// water now keeps its own Legendary — 12 legends, one per water.
 // Columns: name, water, rarity (0 common … 4 legendary), depth (0 surface,
 // 1 mid-water, 2 deep), kg, price, colour, pattern, shape, fight, flavour.
 const ROWS = [
@@ -76,6 +78,32 @@ const ROWS = [
   ["Comet Koi",11,3,0,3.0,245,"#ff8fa3","glow","koi",6,"Its tail trails sparks."],
   ["Starfall Sturgeon",11,2,2,8.8,175,"#5a189a","spots","long",7,"Fell with the crater, stayed."],
   ["Mooncrater Leviathan",11,4,2,26.0,1100,"#3c096c","glow","long",10,"The crater lake is its footprint."],
+  // v3: the seasonal migrants — two more per water, and a Legendary for the
+  // six waters that had none. Migrants run boldest in their home season.
+  ["Grandmother Carp of the First Dock",0,4,2,12.5,640,"#b5651d","spots","koi",8,"She taught the dock its patience."],
+  ["Monsoon Minnow",0,3,0,0.5,150,"#90e0ef","glow","slim",4,"Arrives with the first rain, leaves with it."],
+  ["Bramble King Salmon",1,4,1,15.0,720,"#9d0208","spots","long",9,"Runs the flood once a year, crown first."],
+  ["Floodplain Pike",1,3,1,5.4,235,"#588157","stripe","long",7,"Waits where the river forgets its banks."],
+  ["Reefmother Turtlefish",2,4,2,17.0,790,"#2a9d8f","spots","round",8,"The reef is her garden; mind the gate."],
+  ["Typhoon Tuna",2,3,0,6.1,265,"#4361ee","stripe","long",8,"Only the storm can keep up with it."],
+  ["Petalstorm Koi",3,3,0,3.6,255,"#ff8fa3","spots","koi",6,"Blooms, briefly, every spring."],
+  ["Moonpetal Loach",3,2,2,1.0,88,"#e0aaff","glow","eel",4,"Opens only after dark."],
+  ["Frostfather Sturgeon",4,4,2,19.0,840,"#5a7d9a","spots","long",9,"Older than the ice he sleeps under."],
+  ["Blizzard Char",4,3,0,2.2,190,"#caf0f8","glow","slim",6,"A white fish in white weather."],
+  ["Cinder King Bass",5,4,1,11.0,680,"#6a040f","stripe","round",9,"His throne is the hottest pool."],
+  ["Ashfall Tetra",5,3,0,0.4,140,"#e9c46a","glow","slim",4,"Grey rain, gold fish."],
+  ["Tidepool Cometfish",6,3,0,1.7,205,"#a2d2ff","glow","long",6,"Falls upward, trailing light."],
+  ["Dusk Jellyfish",6,2,1,1.5,96,"#ffafcc","glow","jelly",3,"The bay's evening lamps, drifting."],
+  ["Waterfall Leaper",7,3,0,2.9,225,"#06d6a0","stripe","slim",7,"Climbs the falls to spawn in the sky."],
+  ["Canopy Glassfish",7,2,1,0.6,82,"#b7e4c7","plain","slim",3,"You see the river through it."],
+  ["Mangrove Matriarch Ray",8,4,2,14.5,760,"#386641","spots","ray",8,"The roots part when she passes."],
+  ["Monsoon Archerfish",8,3,0,1.1,175,"#95d5b2","stripe","slim",6,"Shoots flies out of the rain."],
+  ["Captain's Widow Ray",9,3,2,7.2,295,"#343a40","plain","ray",7,"Still waiting by the wreck."],
+  ["Copper Sextantfish",9,2,1,1.3,104,"#d08c60","stripe","round",4,"Navigates by taste and memory."],
+  ["Bell-Tower Carp",10,3,1,4.8,275,"#bc6c25","spots","koi",7,"Rings, faintly, when it turns."],
+  ["Glyph Tetra",10,2,0,0.35,92,"#ffd166","glow","slim",3,"Its flank is one word long."],
+  ["Cometfall Arowana",11,3,0,3.9,285,"#ff70a6","glow","long",7,"Fell bright, swims brighter."],
+  ["Crater Glass Eel",11,2,2,1.9,118,"#cdb4db","plain","eel",5,"Starlight, poured into a ribbon."],
 ];
 export const FISH = ROWS.map(
   ([name, spot, rarity, depth, kg, price, color, pattern, shape, fight, flavor], id) =>

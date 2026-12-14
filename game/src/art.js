@@ -1,6 +1,7 @@
-// Kancil Cove v2 — all art drawn in code: ten fish body shapes so a ray, an
-// eel, a koi and a puffer never read as the same fish, the angler, the rival
-// anglers, the dock, and a landmark prop set for each of the 12 waters.
+// Kancil Cove v3 — all art drawn in code: ten fish body shapes so a ray, an
+// eel, a koi and a puffer never read as the same fish, four seasonal coats
+// over every species, the migrating shoal with its circling predator, the
+// angler, the rival anglers, the dock, and a landmark per water.
 export function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
 export function text(c, s, x, y, size = 16, color = "#fff", align = "left", weight = 700) {
   c.fillStyle = color; c.font = `${weight} ${size}px system-ui, sans-serif`;
@@ -11,7 +12,7 @@ const SHAPES = { // length, height, tail size per body plan
   cat: [80, 30, 20], eel: [104, 16, 10], ray: [92, 20, 34], squid: [62, 34, 26],
   jelly: [52, 44, 30], puffer: [56, 48, 14],
 };
-export function drawFish(c, f, x, y, scale = 1, flip = 1, alpha = 1) {
+export function drawFish(c, f, x, y, scale = 1, flip = 1, alpha = 1, coat = "") {
   c.save(); c.translate(x, y); c.scale(flip * scale, scale); c.globalAlpha = alpha;
   const [L, H, T] = SHAPES[f.shape] || SHAPES.slim;
   if (f.pattern === "glow") {
@@ -78,11 +79,21 @@ export function drawFish(c, f, x, y, scale = 1, flip = 1, alpha = 1) {
         c.lineTo(Math.cos(a) * L * 0.46, Math.sin(a) * H * 0.56); c.stroke();
       }
     }
+    if (f.shape === "long" && f.rarity >= 3) { // marlin bill: species reads
+      c.strokeStyle = f.color; c.lineWidth = 4; c.lineCap = "round";
+      c.beginPath(); c.moveTo(L / 2 - 4, -2); c.lineTo(L / 2 + 34, -6); c.stroke();
+    }
     if (f.shape === "long" && f.rarity === 4) { // legend crest
       c.fillStyle = "#ffd166";
       c.beginPath(); c.moveTo(L / 4, -H / 3);
       c.lineTo(L / 4 + 8, -H / 3 - 14); c.lineTo(L / 4 + 16, -H / 3); c.closePath(); c.fill();
     }
+  }
+  // seasonal coat: a coloured saddle + fin tint the season paints on
+  if (coat) {
+    c.globalAlpha = alpha * 0.55; c.fillStyle = coat;
+    c.beginPath(); c.ellipse(-2, -H * 0.22, L * 0.34, H * 0.3, -0.08, Math.PI, 0);
+    c.fill(); c.globalAlpha = alpha;
   }
   // belly light + pattern
   c.fillStyle = "rgba(255,255,255,0.32)";
@@ -247,6 +258,39 @@ export function drawLandmark(c, scene, W, WATER_Y, t) {
       c.stroke();
     }
   }
+  c.restore();
+}
+// The migrating shoal: a swirling bait ball with its feeding edge ringed,
+// and the predator that circles it. Cast the ring, never the middle.
+export function drawShoal(c, x, y, t, coat, frenzy = false) {
+  c.save();
+  c.strokeStyle = frenzy ? "rgba(255,209,102,0.95)" : "rgba(255,255,255,0.55)";
+  c.lineWidth = frenzy ? 4 : 2.6; c.setLineDash([10, 8]);
+  c.beginPath(); c.ellipse(x, y, 118, 40, 0, 0, 7); c.stroke(); c.setLineDash([]);
+  c.strokeStyle = "rgba(239,71,111,0.75)"; c.lineWidth = 2.4;
+  c.beginPath(); c.ellipse(x, y, 42, 16, 0, 0, 7); c.stroke();
+  for (let i = 0; i < 30; i++) {
+    const a = t * (0.9 + (i % 5) * 0.14) + i * 2.4;
+    const rx = 26 + (i % 6) * 15, ry = rx * 0.34;
+    const fx = x + Math.cos(a) * rx, fy = y + Math.sin(a) * ry;
+    const dir = Math.cos(a + 1.2) >= 0 ? 1 : -1;
+    c.save(); c.translate(fx, fy); c.scale(dir, 1);
+    c.fillStyle = i % 4 === 0 ? coat : "rgba(220,240,255,0.92)";
+    c.beginPath(); c.ellipse(0, 0, 11, 4.2, 0, 0, 7); c.fill();
+    c.beginPath(); c.moveTo(-10, 0); c.lineTo(-17, -5); c.lineTo(-17, 5);
+    c.closePath(); c.fill(); c.restore();
+  }
+  // the predator: a dark hunter circling just outside the edge
+  const pa = t * 0.55, px = x + Math.cos(pa) * 148, py = y + Math.sin(pa) * 30;
+  c.save(); c.translate(px, py); c.scale(Math.cos(pa + 1.4) >= 0 ? 1 : -1, 1);
+  c.globalAlpha = 0.88; c.fillStyle = "#10222e";
+  c.beginPath(); c.ellipse(0, 0, 52, 15, 0, 0, 7); c.fill();
+  c.beginPath(); c.moveTo(-48, 0); c.lineTo(-72, -18); c.lineTo(-66, 0);
+  c.lineTo(-72, 18); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(-4, -12); c.lineTo(10, -30); c.lineTo(20, -11);
+  c.closePath(); c.fill();
+  c.fillStyle = "#ffd166"; c.beginPath(); c.arc(36, -3, 3.4, 0, 7); c.fill();
+  c.restore();
   c.restore();
 }
 export function splash(parts, x, y, n = 16, color = "#dff6ff") {
